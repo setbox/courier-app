@@ -43,7 +43,7 @@ defmodule CourierWeb.OAuthController do
 
   defp sign_in(conn, code) do
     with {:ok, profile} <- Google.fetch_profile(code, callback_url()),
-         {:ok, user} <- Accounts.get_user_from_google(profile) do
+         {:ok, user} <- Accounts.get_user_for_sign_in(profile.email) do
       UserAuth.log_in_user(conn, user)
     else
       {:error, :not_found} ->

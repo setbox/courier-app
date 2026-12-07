@@ -40,7 +40,7 @@ LiveView 1.1, Ecto/Postgres com `binary_id`, Oban (painel em `/oban`, só autent
 Swoosh, Tailwind v4 + daisyUI, **sem gettext**: mensagens em português escritas direto no código.
 
 Contextos em `lib/courier/core/` (`Accounts`, `Apps`, `Emails`, `Webhooks`, `Storage`, `Stats`, `Unsubscribes`, `Audit`), conectores
-em `lib/courier/connectors/` (`Google`, `Postmark`, `Brevo`), workers em `lib/courier/workers/`, API em
+em `lib/courier/connectors/` (`Portal`, `Google`, `Postmark`, `Brevo`), workers em `lib/courier/workers/`, API em
 `lib/courier_web/controllers/api/`. Segredos cifrados com `cloak_ecto` (`Courier.Vault`, chave em
 `CLOAK_KEY`). Nos testes, Postmark, Brevo, MinIO e o HTTP do webhook de saída são trocados por dublês em
 `test/support/stubs/`.
@@ -56,17 +56,26 @@ segredo `whsec_` (decidido em 2026-11-20).
 
 ## Autenticação
 
-**Só conta Google** (decidido em 2026-11-20): não há senha, cadastro, redefinição, confirmação por
-e-mail nem tela de conta.
+**Entrada pelo portal da Setbox** (decidido em 2026-12-07; antes era só Google, desde 2026-11-20): o
+portal (`internal/portal`) autentica com o Google e entrega ao Courier um acesso assinado. Não há
+senha, cadastro, redefinição, confirmação por e-mail nem tela de conta.
 
-- **Conta Google** (`Courier.Connectors.Google`, sobre o `Req`), em `/auth/google`. `state` na
-  sessão, comparado com `Plug.Crypto.secure_compare/2`. Só e-mail verificado entra, e só de conta que
-  já existe: o Google não cria conta (o administrador do seed é a primeira). Conta não confirmada
-  passa a confirmada ao entrar.
+- `/auth/portal` gera um `state` (sessão) e manda para `<PORTAL_URL>/sso/courier?state=...`. O portal,
+  com a pessoa logada, volta para `/auth/portal/callback?token=...`.
+- O token é `v1.<payload>.<assinatura>`, Ed25519, assinado com a chave privada do portal; o Courier só
+  tem a pública (`PORTAL_PUBLIC_KEY`). `Courier.Connectors.Portal.verify/2` confere assinatura, `iss`
+  (= `PORTAL_URL`), `aud` = `courier`, validade (60 s, folga de 30 s) e `nonce` = `state` da sessão,
+  que é apagado no uso: token repetido não entra.
+- O portal autentica, o Courier autoriza: só entra conta que já existe em `users`
+  (`Accounts.get_user_for_sign_in/1`; o administrador do seed é a primeira). Conta não confirmada passa
+  a confirmada ao entrar.
+- Em dev e teste as chaves estão fixas em `config/dev.exs` e `config/test.exs`, em par com as do
+  portal. `PORTAL_URL` padrão: `http://localhost:4014` em dev, `https://portal.setbox.com.br` em
+  produção. No portal, o link do Courier no catálogo precisa de "Entrada pelo portal" = `courier`.
+- **Reserva**: conta Google direto (`Courier.Connectors.Google`) em `/auth/google`, que só aparece no
+  `/login` com `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` definidos. Mesmas regras: só e-mail
+  verificado e conta existente. Callback em dev: `http://localhost:4012/auth/google/callback`.
 - Sessão de 14 dias, em cookie assinado, gravada a cada entrada.
-- `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` também em dev (`.envrc`, o mesmo client da produção).
-  Sem eles, `/login` mostra o aviso e ninguém entra. Callback em dev:
-  `http://localhost:4012/auth/google/callback`, cadastrada no client do Google.
 - A tela pública (`/login`) usa
   `CourierWeb.AuthLayout`: formulário em 30% à esquerda, mascote em 70% à direita (`webp` com `jpg`
   de reserva; abaixo de `lg` o painel não é renderizado). O `flash_group` fica fora da grade.

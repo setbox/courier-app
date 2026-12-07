@@ -42,20 +42,32 @@ defmodule CourierWeb.AuthLayout do
     """
   end
 
-  def google_button(assigns) do
-    assigns = assign(assigns, :configured, Courier.Connectors.Google.configured?())
+  def portal_button(assigns) do
+    assigns = assign(assigns, :configured, Courier.Connectors.Portal.configured?())
 
     ~H"""
-    <a :if={@configured} href={~p"/auth/google"} class="btn btn-outline w-full gap-2">
-      <.google_mark /> Continuar com o Google
+    <a :if={@configured} href={~p"/auth/portal"} class="btn btn-primary w-full">
+      Entrar pelo portal da Setbox
     </a>
     <p
       :if={!@configured}
-      id="google-unavailable"
+      id="portal-unavailable"
       class="rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
     >
-      A entrada pelo Google não está configurada. Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET.
+      A entrada pelo portal não está configurada. Defina PORTAL_PUBLIC_KEY.
     </p>
+    """
+  end
+
+  def google_button(assigns) do
+    ~H"""
+    <a
+      :if={Courier.Connectors.Google.configured?()}
+      href={~p"/auth/google"}
+      class="btn btn-outline w-full gap-2"
+    >
+      <.google_mark /> Continuar com o Google
+    </a>
     """
   end
 

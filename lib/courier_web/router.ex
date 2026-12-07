@@ -123,6 +123,8 @@ defmodule CourierWeb.Router do
   scope "/auth", CourierWeb do
     pipe_through [:browser]
 
+    get "/portal", PortalAuthController, :request
+    get "/portal/callback", PortalAuthController, :callback
     get "/google", OAuthController, :request
     get "/google/callback", OAuthController, :callback
   end

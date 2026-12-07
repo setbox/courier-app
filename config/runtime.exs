@@ -138,6 +138,10 @@ if config_env() == :prod do
     host: System.fetch_env!("S3_HOST"),
     port: String.to_integer(present_env.("S3_PORT") || "9000")
 
+  config :courier, :portal,
+    url: System.get_env("PORTAL_URL", "https://portal.setbox.com.br"),
+    public_key: System.get_env("PORTAL_PUBLIC_KEY")
+
   config :courier, :google,
     client_id: System.get_env("GOOGLE_CLIENT_ID"),
     client_secret: System.get_env("GOOGLE_CLIENT_SECRET")

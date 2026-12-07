@@ -4,10 +4,11 @@ defmodule CourierWeb.UserLive.LoginTest do
   import Phoenix.LiveViewTest
   import Courier.Core.AccountsFixtures
 
-  test "offers only the Google login", %{conn: conn} do
+  test "offers the portal login first, with Google as reserve", %{conn: conn} do
     {:ok, lv, html} = live(conn, ~p"/login")
 
     assert html =~ "Entrar"
+    assert has_element?(lv, ~s(a[href="/auth/portal"]), "Entrar pelo portal da Setbox")
     assert html =~ "Continuar com o Google"
     refute has_element?(lv, "form")
     refute html =~ "Senha"

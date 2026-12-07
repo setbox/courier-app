@@ -11,8 +11,8 @@ defmodule Courier.Core.Accounts do
 
   def get_user!(id), do: Repo.get!(User, id)
 
-  def get_user_from_google(%{email: email}) when is_binary(email) do
-    case Repo.get_by(User, email: email) do
+  def get_user_for_sign_in(email) when is_binary(email) do
+    case Repo.get_by(User, email: String.downcase(email)) do
       nil -> {:error, :not_found}
       %User{confirmed_at: nil} = user -> user |> User.confirm_changeset() |> Repo.update()
       %User{} = user -> {:ok, user}

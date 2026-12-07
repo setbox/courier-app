@@ -14,10 +14,13 @@ defmodule CourierWeb.UserLive.Login do
     <.auth_layout flash={@flash}>
       <.header>
         Entrar
-        <:subtitle>Com a conta Google. O acesso é criado pelo administrador.</:subtitle>
+        <:subtitle>Pelo portal da Setbox. O acesso é criado pelo administrador.</:subtitle>
       </.header>
 
-      <.google_button />
+      <div class="space-y-3">
+        <.portal_button />
+        <.google_button />
+      </div>
     </.auth_layout>
     """
   end

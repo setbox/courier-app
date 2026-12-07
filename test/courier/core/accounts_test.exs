@@ -6,10 +6,10 @@ defmodule Courier.Core.AccountsTest do
   import Courier.Core.AccountsFixtures
   alias Courier.Core.Accounts.User
 
-  describe "get_user_from_google/1" do
+  describe "get_user_for_sign_in/1" do
     test "does not create an account for an unknown email" do
       email = unique_user_email()
-      assert {:error, :not_found} = Accounts.get_user_from_google(%{email: email})
+      assert {:error, :not_found} = Accounts.get_user_for_sign_in(email)
       refute Accounts.get_user_by_email(email)
     end
 
@@ -17,13 +17,13 @@ defmodule Courier.Core.AccountsTest do
       %{id: id, confirmed_at: confirmed_at} = user = user_fixture()
 
       assert {:ok, %User{id: ^id, confirmed_at: ^confirmed_at}} =
-               Accounts.get_user_from_google(%{email: user.email})
+               Accounts.get_user_for_sign_in(user.email)
     end
 
     test "confirms an unconfirmed user" do
       user = unconfirmed_user_fixture()
 
-      assert {:ok, claimed} = Accounts.get_user_from_google(%{email: user.email})
+      assert {:ok, claimed} = Accounts.get_user_for_sign_in(user.email)
       assert claimed.id == user.id
       assert claimed.confirmed_at
     end

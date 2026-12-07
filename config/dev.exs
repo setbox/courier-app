@@ -86,6 +86,10 @@ config :phoenix_live_view,
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
 
+config :courier, :portal,
+  url: System.get_env("PORTAL_URL", "http://localhost:4014"),
+  public_key: "kwfJRHEn6jtu2C7svW6WIDSoqqSB8vcy/rCi6HyfUXA="
+
 config :courier, :google,
   client_id: System.get_env("GOOGLE_CLIENT_ID"),
   client_secret: System.get_env("GOOGLE_CLIENT_SECRET")

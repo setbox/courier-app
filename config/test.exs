@@ -38,6 +38,10 @@ config :phoenix_live_view,
 
 config :courier, Oban, testing: :manual
 
+config :courier, :portal,
+  url: "https://portal.test",
+  public_key: "l3Jvy/7mhIXGR8u3mZmsOcikl1qVxHqSdRW0lhc4Mo4="
+
 config :courier, :google,
   client_id: "id-de-teste",
   client_secret: "segredo-de-teste",
