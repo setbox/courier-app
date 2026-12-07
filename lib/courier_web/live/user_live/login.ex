@@ -17,10 +17,7 @@ defmodule CourierWeb.UserLive.Login do
         <:subtitle>Pelo portal da Setbox. O acesso é criado pelo administrador.</:subtitle>
       </.header>
 
-      <div class="space-y-3">
-        <.portal_button />
-        <.google_button />
-      </div>
+      <.portal_button />
     </.auth_layout>
     """
   end

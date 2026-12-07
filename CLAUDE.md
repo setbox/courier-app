@@ -6,7 +6,7 @@
 instala dependências, cria o banco, migra e roda o seed. `make` sozinho lista os alvos.
 
 Seed: cria o administrador `jackson@setbox.com.br` (ou `ADMIN_EMAIL`; vazia vale como ausente), já
-confirmado e sem senha: entra pelo Google. Conta que já existe não é tocada. Na release: `bin/seed`
+confirmado e sem senha: entra pelo portal. Conta que já existe não é tocada. Na release: `bin/seed`
 (`Courier.Release.seed/0`).
 
 E-mail: Postmark em produção (`POSTMARK_SERVER_API_TOKEN`, obrigatório: sem ele a release não sobe),
@@ -40,7 +40,7 @@ LiveView 1.1, Ecto/Postgres com `binary_id`, Oban (painel em `/oban`, só autent
 Swoosh, Tailwind v4 + daisyUI, **sem gettext**: mensagens em português escritas direto no código.
 
 Contextos em `lib/courier/core/` (`Accounts`, `Apps`, `Emails`, `Webhooks`, `Storage`, `Stats`, `Unsubscribes`, `Audit`), conectores
-em `lib/courier/connectors/` (`Portal`, `Google`, `Postmark`, `Brevo`), workers em `lib/courier/workers/`, API em
+em `lib/courier/connectors/` (`Portal`, `Postmark`, `Brevo`), workers em `lib/courier/workers/`, API em
 `lib/courier_web/controllers/api/`. Segredos cifrados com `cloak_ecto` (`Courier.Vault`, chave em
 `CLOAK_KEY`). Nos testes, Postmark, Brevo, MinIO e o HTTP do webhook de saída são trocados por dublês em
 `test/support/stubs/`.
@@ -72,9 +72,7 @@ senha, cadastro, redefinição, confirmação por e-mail nem tela de conta.
 - Em dev e teste as chaves estão fixas em `config/dev.exs` e `config/test.exs`, em par com as do
   portal. `PORTAL_URL` padrão: `http://localhost:4014` em dev, `https://portal.setbox.com.br` em
   produção. No portal, o link do Courier no catálogo precisa de "Entrada pelo portal" = `courier`.
-- **Reserva**: conta Google direto (`Courier.Connectors.Google`) em `/auth/google`, que só aparece no
-  `/login` com `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` definidos. Mesmas regras: só e-mail
-  verificado e conta existente. Callback em dev: `http://localhost:4012/auth/google/callback`.
+- Não há entrada direta pelo Google: o portal é a única porta.
 - Sessão de 14 dias, em cookie assinado, gravada a cada entrada.
 - A tela pública (`/login`) usa
   `CourierWeb.AuthLayout`: formulário em 30% à esquerda, mascote em 70% à direita (`webp` com `jpg`

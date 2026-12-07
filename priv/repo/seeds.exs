@@ -7,7 +7,7 @@ admin_email =
   end
 
 case Accounts.ensure_admin(admin_email) do
-  {:created, user} -> IO.puts("Administrador criado: #{user.email} (entra pelo Google)")
+  {:created, user} -> IO.puts("Administrador criado: #{user.email} (entra pelo portal)")
   {:existing, user} -> IO.puts("Administrador já existe: #{user.email}")
 end
 

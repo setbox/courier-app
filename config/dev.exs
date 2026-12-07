@@ -90,10 +90,6 @@ config :courier, :portal,
   url: System.get_env("PORTAL_URL", "http://localhost:4014"),
   public_key: "kwfJRHEn6jtu2C7svW6WIDSoqqSB8vcy/rCi6HyfUXA="
 
-config :courier, :google,
-  client_id: System.get_env("GOOGLE_CLIENT_ID"),
-  client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
-
 config :courier, :storage, bucket: "courier"
 
 config :ex_aws,

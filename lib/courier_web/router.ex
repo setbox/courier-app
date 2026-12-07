@@ -125,8 +125,6 @@ defmodule CourierWeb.Router do
 
     get "/portal", PortalAuthController, :request
     get "/portal/callback", PortalAuthController, :callback
-    get "/google", OAuthController, :request
-    get "/google/callback", OAuthController, :callback
   end
 
   if Application.compile_env(:courier, :dev_routes) do

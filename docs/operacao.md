@@ -11,10 +11,11 @@
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | sim | Credencial do MinIO |
 | `S3_HOST` | sim | Host do MinIO na rede interna |
 | `S3_PORT`, `S3_SCHEME`, `S3_BUCKET` | não | Padrões `9000`, `http://`, `courier` |
-| `POSTMARK_SERVER_API_TOKEN` | sim | Mailer do próprio Courier (hoje sem e-mail de sistema: a entrada é só pelo Google). Não é usado no envio das aplicações, que usa o token de cada ambiente |
+| `POSTMARK_SERVER_API_TOKEN` | sim | Mailer do próprio Courier (hoje sem e-mail de sistema: a entrada é só pelo portal). Não é usado no envio das aplicações, que usa o token de cada ambiente |
 | `MAIL_FROM`, `MAIL_FROM_NAME` | não | Remetente desses e-mails |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | não | Entrada pelo Google |
-| `ADMIN_EMAIL` | não | Seed do administrador (entra pelo Google) |
+| `PORTAL_PUBLIC_KEY` | não | Chave pública da entrada pelo portal (par da `SSO_PRIVATE_KEY` do portal). Sem ela ninguém entra |
+| `PORTAL_URL` | não | Padrão `https://portal.setbox.com.br` |
+| `ADMIN_EMAIL` | não | Seed do administrador (entra pelo portal) |
 
 Sem `CLOAK_KEY`, `S3_HOST` ou as credenciais do MinIO, a release não sobe.
 
@@ -72,6 +73,6 @@ e o corpo no MinIO, em lotes de 500.
 
 Endereço do conector: `https://courier.setbox.com.br/mcp` (em dev, `http://localhost:4012/mcp`). No
 claude.ai, em Configurações, Conectores, adicione um conector personalizado com esse endereço: o Claude
-abre a tela de autorização do Courier (entrada pelo Google) e a conexão aparece em "Acesso pelo MCP".
+abre a tela de autorização do Courier (entrada pelo portal) e a conexão aparece em "Acesso pelo MCP".
 Metadados OAuth em `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource`.
 
