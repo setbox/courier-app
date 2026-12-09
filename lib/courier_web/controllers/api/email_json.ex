@@ -1,7 +1,8 @@
 defmodule CourierWeb.Api.EmailJSON do
   alias Courier.Core.Emails.{Email, Event, Recipient}
 
-  def accepted(%{email: email}), do: %{id: email.id, status: email.status}
+  def accepted(%{email: email}),
+    do: %{id: email.id, status: email.status, subject: email.subject}
 
   def show(%{email: email}), do: email(email)
 

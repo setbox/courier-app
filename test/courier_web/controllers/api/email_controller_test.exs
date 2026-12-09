@@ -31,7 +31,8 @@ defmodule CourierWeb.Api.EmailControllerTest do
     test "accepts with 202", %{conn: conn} do
       conn = post(conn, ~p"/api/v1/emails", email_params())
 
-      assert %{"id" => id, "status" => "queued"} = json_response(conn, 202)
+      assert %{"id" => id, "status" => "queued", "subject" => subject} = json_response(conn, 202)
+      assert subject == email_params()["subject"]
       assert get_resp_header(conn, "idempotent-replayed") == ["false"]
       assert is_binary(id)
     end
@@ -124,7 +125,7 @@ defmodule CourierWeb.Api.EmailControllerTest do
     test "renders the template and stores the version used", %{conn: conn, template: template} do
       conn = post(conn, ~p"/api/v1/emails", template_params())
 
-      assert %{"id" => id} = json_response(conn, 202)
+      assert %{"id" => id, "subject" => "2 pendências"} = json_response(conn, 202)
       email = Emails.get_email!(id)
 
       assert email.subject == "2 pendências"

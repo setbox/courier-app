@@ -91,10 +91,11 @@ Idempotency-Key: pedido-123-boas-vindas
 HTTP/1.1 202
 Idempotent-Replayed: false
 
-{"id": "fa47cfd7-343e-4352-8c16-8b38bcb3c4ac", "status": "queued"}
+{"id": "fa47cfd7-343e-4352-8c16-8b38bcb3c4ac", "status": "queued", "subject": "3 pendências na sua empresa"}
 ```
 
-`202` quer dizer aceito e guardado; o envio acontece em seguida, pela fila.
+`202` quer dizer aceito e guardado; o envio acontece em seguida, pela fila. `subject` é o assunto
+gravado: o enviado no pedido ou, com `template`, o renderizado.
 
 Num ambiente com Brevo, `metadata`, `message_stream`, `track_opens` e `track_links` não vão ao
 provider (o rastreio é da conta do Brevo); os eventos chegam como no Postmark.
