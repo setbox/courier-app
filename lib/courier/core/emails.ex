@@ -279,6 +279,12 @@ defmodule Courier.Core.Emails do
           on: env.id == e.environment_id,
           where: env.app_id == ^id
 
+      {:hide_local, true}, query ->
+        local =
+          from env in Environment, where: env.slug == ^Environment.local_slug(), select: env.id
+
+        where(query, [e], e.environment_id not in subquery(local))
+
       {:status, status}, query ->
         case cast_status(status) do
           nil -> where(query, false)

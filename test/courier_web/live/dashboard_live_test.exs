@@ -92,7 +92,7 @@ defmodule CourierWeb.DashboardLiveTest do
            |> render() =~ ~r/Enviados:\s*<strong[^>]*>1</
 
     path =
-      ~p"/emails?#{%{"app_id" => environment.app_id, "from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59"}}"
+      ~p"/emails?#{%{"app_id" => environment.app_id, "from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59", "hide_local" => "true"}}"
 
     lv
     |> element("#chart-volume a", Calendar.strftime(today, "%d/%m/%Y"))

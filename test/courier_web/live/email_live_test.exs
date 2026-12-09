@@ -77,6 +77,19 @@ defmodule CourierWeb.EmailLiveTest do
     refute has_element?(lv, "#email-#{email.id}")
   end
 
+  test "hides the local environment", %{conn: conn, email: email} do
+    {local, _token} = configured_environment_fixture(%{name: "local"})
+    local_email = email_fixture(local)
+
+    {:ok, lv, _html} = live(conn, ~p"/emails?#{[hide_local: "true"]}")
+    assert has_element?(lv, "#email-#{email.id}")
+    refute has_element?(lv, "#email-#{local_email.id}")
+
+    lv |> form("#filter_form", filters: %{hide_local: "false"}) |> render_change()
+    assert_patch(lv, ~p"/emails")
+    assert has_element?(lv, "#email-#{local_email.id}")
+  end
+
   test "shows the detail, the body and redelivers a webhook", %{
     conn: conn,
     environment: environment,

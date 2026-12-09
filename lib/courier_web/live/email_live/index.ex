@@ -4,7 +4,7 @@ defmodule CourierWeb.EmailLive.Index do
   alias Courier.Core.{Apps, Emails}
   alias CourierWeb.Format
 
-  @filters ~w(app_id environment_id status to from_date to_date)
+  @filters ~w(app_id environment_id status to from_date to_date hide_local)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -34,7 +34,7 @@ defmodule CourierWeb.EmailLive.Index do
         do: Map.delete(filters, "environment_id"),
         else: filters
 
-    query = filters |> Map.take(@filters) |> Enum.reject(fn {_k, v} -> v == "" end)
+    query = filters |> Map.take(@filters) |> Enum.reject(fn {_k, v} -> v in ["", "false"] end)
     {:noreply, push_patch(socket, to: ~p"/emails?#{query}")}
   end
 
@@ -52,6 +52,7 @@ defmodule CourierWeb.EmailLive.Index do
     Enum.map(filters, fn
       {"from_date", value} -> {:from_date, Format.parse_local(value)}
       {"to_date", value} -> {:to_date, Format.parse_local(value, :end)}
+      {"hide_local", value} -> {:hide_local, value == "true"}
       {key, value} -> {String.to_existing_atom(key), value}
     end)
   end
@@ -137,6 +138,11 @@ defmodule CourierWeb.EmailLive.Index do
             type="datetime-local"
             label="Até"
             phx-debounce="blur"
+          />
+          <.input
+            field={@filter_form[:hide_local]}
+            type="checkbox"
+            label="Esconder o ambiente local"
           />
         </.form>
       </.card>

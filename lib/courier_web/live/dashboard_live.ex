@@ -156,7 +156,11 @@ defmodule CourierWeb.DashboardLive do
     query =
       params
       |> Map.take(["app_id", "environment_id"])
-      |> Map.merge(%{"from_date" => "#{date}T00:00", "to_date" => "#{last}T23:59"})
+      |> Map.merge(%{
+        "from_date" => "#{date}T00:00",
+        "to_date" => "#{last}T23:59",
+        "hide_local" => "true"
+      })
 
     ~p"/emails?#{query}"
   end
