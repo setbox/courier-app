@@ -67,6 +67,29 @@ defmodule Courier.Core.AppsTest do
       assert_received {:postmark_request, opts}
       assert opts[:json]["Url"] == "https://courier.test/hook"
       assert opts[:json]["HttpAuth"]["Password"] == config.inbound_password
+      assert opts[:json]["MessageStream"] == "outbound"
+
+      assert config.postmark_marketing_webhook_id == 1234
+      assert_received {:postmark_request, opts}
+      assert opts[:json]["MessageStream"] == "broadcast"
+      assert opts[:json]["Url"] == "https://courier.test/hook"
+    end
+
+    test "a marketing webhook failure keeps the transactional one and shows the error" do
+      PostmarkStub.respond_with(fn opts ->
+        if opts[:json]["MessageStream"] == "broadcast",
+          do: {:ok, %{status: 422, body: %{"ErrorCode" => 1226, "Message" => "No stream"}}},
+          else: {:ok, %{status: 200, body: %{"ID" => 55}}}
+      end)
+
+      {environment, _token} = configured_environment_fixture()
+      config = Apps.email_config(environment)
+
+      assert config.postmark_webhook_id == 55
+      assert is_nil(config.postmark_marketing_webhook_id)
+
+      assert ChannelConfig.webhook_error(config) ==
+               "Marketing (stream broadcast): Postmark 1226: No stream"
     end
 
     test "keeps the server token when the field comes empty" do

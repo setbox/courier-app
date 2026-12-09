@@ -6,6 +6,7 @@ defmodule Courier.Core.Apps.ChannelConfig do
 
   @channels [:email]
   @providers [:postmark, :brevo, :sandbox]
+  @marketing_stream "broadcast"
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -23,6 +24,8 @@ defmodule Courier.Core.Apps.ChannelConfig do
     field :inbound_password, Courier.Encrypted.Binary, redact: true
     field :postmark_webhook_id, :integer
     field :postmark_webhook_error, :string
+    field :postmark_marketing_webhook_id, :integer
+    field :postmark_marketing_webhook_error, :string
     field :brevo_webhook_id, :integer
     field :brevo_webhook_error, :string
 
@@ -32,6 +35,8 @@ defmodule Courier.Core.Apps.ChannelConfig do
   end
 
   def providers, do: @providers
+
+  def marketing_stream, do: @marketing_stream
 
   def provider_label(:postmark), do: "Postmark"
   def provider_label(:brevo), do: "Brevo"
@@ -47,7 +52,14 @@ defmodule Courier.Core.Apps.ChannelConfig do
   def provider_description(:sandbox),
     do: "Para testes: o Courier guarda o e-mail e não envia; o conteúdo fica na tela de E-mails."
 
-  def webhook_error(%__MODULE__{provider: :postmark, postmark_webhook_error: error}), do: error
+  def webhook_error(%__MODULE__{provider: :postmark, postmark_webhook_error: error})
+      when is_binary(error),
+      do: error
+
+  def webhook_error(%__MODULE__{provider: :postmark, postmark_marketing_webhook_error: error})
+      when is_binary(error),
+      do: "Marketing (stream #{@marketing_stream}): #{error}"
+
   def webhook_error(%__MODULE__{provider: :brevo, brevo_webhook_error: error}), do: error
   def webhook_error(%__MODULE__{}), do: nil
 

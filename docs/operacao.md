@@ -31,7 +31,8 @@ a credencial no `.envrc` (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
 ## Postmark
 
 Cada ambiente usa o Server Token do seu próprio server no Postmark. Ao salvar a configuração, o Courier
-cadastra (ou atualiza) o webhook do server com todos os eventos, apontando para
+cadastra (ou atualiza) dois webhooks no server, um no stream transacional e outro no `broadcast` (de
+marketing), com todos os eventos, apontando para
 `/webhooks/postmark/<environment_id>` com Basic Auth `courier:<senha do ambiente>`. Se o cadastro
 falhar, o erro aparece na tela e a configuração continua salva; dá para cadastrar de novo ou à mão.
 
@@ -49,7 +50,7 @@ conta do Brevo, não por e-mail. O Brevo limita a 40 webhooks por conta.
 
 ## Trocar de provider
 
-Na tela do ambiente, em E-mail, configure o outro provider ("Configurar outro provider") e clique em
+Na tela do ambiente, na aba Providers, clique em "Configurar" no outro provider, salve, e depois em
 "Enviar pelo ...". A troca vale na hora, também para os e-mails que ainda estão na fila. E-mail que já
 falhou não é reenviado. O remetente precisa estar verificado nos dois providers.
 

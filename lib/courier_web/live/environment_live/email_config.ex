@@ -13,7 +13,8 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
 
     {:ok,
      socket
-     |> assign(:page_title, "E-mail · #{environment.name}")
+     |> assign(:page_title, "#{ChannelConfig.provider_label(provider)} · #{environment.name}")
+     |> assign(:provider, provider)
      |> assign(:environment, environment)
      |> assign(:active, active)
      |> assign(:config, config)
@@ -22,24 +23,15 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
 
   @impl true
   def handle_event("validate", %{"channel_config" => params}, socket) do
-    provider = provider(params["provider"]) || socket.assigns.provider
-
-    if provider == socket.assigns.provider do
-      changeset = Apps.change_email_config(socket.assigns.config, params)
-      {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
-    else
-      config = Apps.email_config_for_edit(socket.assigns.environment, provider)
-
-      {:noreply,
-       socket |> assign(:config, config) |> assign_form(Apps.change_email_config(config))}
-    end
+    changeset = Apps.change_email_config(socket.assigns.config, params)
+    {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
   end
 
   def handle_event("save", %{"channel_config" => params}, socket) do
-    environment = socket.assigns.environment
-    inbound_url = inbound_url(environment, params["provider"])
+    %{environment: environment, provider: provider} = socket.assigns
+    params = Map.put(params, "provider", Atom.to_string(provider))
 
-    case Apps.save_email_config(environment, params, inbound_url) do
+    case Apps.save_email_config(environment, params, inbound_url(environment, provider)) do
       {:ok, config} ->
         {:noreply,
          socket
@@ -51,21 +43,33 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
     end
   end
 
+  def handle_event("register_inbound", _params, socket) do
+    %{environment: environment, provider: provider, config: config} = socket.assigns
+    config = Apps.register_webhook(config, inbound_url(environment, provider))
+    {:noreply, socket |> assign(:config, config) |> put_inbound_flash(config)}
+  end
+
+  def handle_event("regenerate_inbound", _params, socket) do
+    %{environment: environment, provider: provider, config: config} = socket.assigns
+    config = Apps.regenerate_inbound_password(config, inbound_url(environment, provider))
+    {:noreply, socket |> assign(:config, config) |> put_inbound_flash(config)}
+  end
+
+  defp put_inbound_flash(socket, config) do
+    label = ChannelConfig.provider_label(config.provider)
+
+    if ChannelConfig.webhook_error(config),
+      do: put_flash(socket, :warning, "O webhook não foi cadastrado no #{label}."),
+      else: put_flash(socket, :info, "Webhook cadastrado no #{label}.")
+  end
+
   defp provider(value),
     do: Enum.find(ChannelConfig.providers(), &(Atom.to_string(&1) == value))
 
-  defp inbound_url(environment, "brevo"), do: url(~p"/webhooks/brevo/#{environment}")
+  defp inbound_url(environment, :brevo), do: url(~p"/webhooks/brevo/#{environment}")
   defp inbound_url(environment, _provider), do: url(~p"/webhooks/postmark/#{environment}")
 
-  defp assign_form(socket, changeset) do
-    socket
-    |> assign(:form, to_form(changeset))
-    |> assign(:provider, Ecto.Changeset.get_field(changeset, :provider) || :postmark)
-  end
-
-  defp provider_options do
-    Enum.map(ChannelConfig.providers(), &{ChannelConfig.provider_label(&1), &1})
-  end
+  defp assign_form(socket, changeset), do: assign(socket, :form, to_form(changeset))
 
   defp flash_kind(config) do
     if ChannelConfig.webhook_error(config), do: :warning, else: :info
@@ -92,6 +96,13 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
     end
   end
 
+  defp manual_help(:brevo),
+    do: "Crie um webhook transacional com todos os eventos e Basic Auth, usando os dados abaixo."
+
+  defp manual_help(_provider),
+    do:
+      "Crie um webhook em cada stream (o transacional e o broadcast, de marketing), com todos os eventos e Basic Auth, usando os dados abaixo."
+
   defp token_label(:postmark), do: "Server API Token"
   defp token_label(:brevo), do: "API Key"
   defp token_label(_provider), do: "API Token"
@@ -105,10 +116,8 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
       </.back_link>
 
       <.header>
-        E-mail
-        <:subtitle>
-          Cada provider guarda a própria credencial e remetente. Salvar não muda qual está em uso.
-        </:subtitle>
+        {ChannelConfig.provider_label(@provider)}
+        <:subtitle>{ChannelConfig.provider_description(@provider)}</:subtitle>
       </.header>
 
       <.card class="p-4">
@@ -119,18 +128,6 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
           phx-submit="save"
           class="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-3"
         >
-          <.input
-            field={@form[:provider]}
-            type="select"
-            label="Provider"
-            options={provider_options()}
-          />
-          <p :if={@provider == :sandbox} class="col-span-full mb-2 text-sm text-neutral">
-            O Courier guarda o e-mail e não envia: o conteúdo fica na tela de E-mails.
-          </p>
-          <p :if={@provider == :brevo} class="col-span-full mb-2 text-sm text-neutral">
-            Rastreio de abertura e clique é ligado na conta do Brevo.
-          </p>
           <.input
             :if={@provider != :sandbox}
             field={@form[:server_token]}
@@ -170,6 +167,50 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
           </.acoes>
         </.form>
       </.card>
+
+      <.card_section :if={@config.id && ChannelConfig.receives_events?(@config)} title="Webhook">
+        <:subtitle>
+          Por ele o {ChannelConfig.provider_label(@provider)} avisa o Courier da entrega. O Courier
+          cadastra sozinho ao salvar.
+        </:subtitle>
+
+        <div
+          :if={ChannelConfig.webhook_error(@config)}
+          id="inbound-error"
+          class="rounded-box border border-base-300 border-l-4 border-l-error p-4 text-sm"
+        >
+          {ChannelConfig.webhook_error(@config)}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <.pilula
+            :if={is_nil(ChannelConfig.webhook_error(@config)) && ChannelConfig.webhook_id(@config)}
+            estado={:ok}
+          >
+            Cadastrado no {ChannelConfig.provider_label(@provider)}
+          </.pilula>
+          <.button id="register-inbound" phx-click="register_inbound">Cadastrar de novo</.button>
+        </div>
+
+        <details id="inbound-manual" class="text-sm">
+          <summary class="cursor-pointer font-semibold">Cadastrar à mão</summary>
+          <p class="mt-3 text-neutral">{manual_help(@provider)}</p>
+          <dl class="mt-3 mb-4 grid gap-x-6 gap-y-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+            <dt class="font-semibold text-neutral">URL</dt>
+            <dd><code class="break-all">{inbound_url(@environment, @provider)}</code></dd>
+            <dt class="font-semibold text-neutral">Usuário</dt>
+            <dd><code>{Apps.inbound_username()}</code></dd>
+            <dt class="font-semibold text-neutral">Senha</dt>
+            <dd><code class="break-all">{@config.inbound_password}</code></dd>
+          </dl>
+          <.button
+            phx-click="regenerate_inbound"
+            data-confirm={"A senha atual deixa de valer. O Courier recadastra o webhook no #{ChannelConfig.provider_label(@provider)}. Continuar?"}
+          >
+            Gerar nova senha
+          </.button>
+        </details>
+      </.card_section>
     </Layouts.app>
     """
   end

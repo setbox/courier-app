@@ -18,17 +18,19 @@ defmodule CourierWeb.EnvironmentLiveTest do
   test "the detail page has no form", %{conn: conn, environment: environment} do
     {:ok, _lv, html} = live(conn, env_path(environment))
     refute html =~ "<form"
-    assert html =~ "Configurar e-mail"
+    assert html =~ "Configure um provider"
   end
 
   test "generates the token and shows it once", %{conn: conn, environment: environment} do
     {:ok, lv, _html} = live(conn, env_path(environment))
+    lv |> element("#tab-app") |> render_click()
+    assert_patch(lv, env_path(environment, "?aba=aplicacao"))
 
     html = lv |> element("#regenerate-token") |> render_click()
     [token] = Regex.run(~r/cl_[A-Za-z0-9_-]{40,}/, html)
     assert Apps.get_environment_by_client_token(token).id == environment.id
 
-    {:ok, _lv, html} = live(conn, env_path(environment))
+    {:ok, _lv, html} = live(conn, env_path(environment, "?aba=aplicacao"))
     refute html =~ token
     assert html =~ "cl_…#{String.slice(token, -4, 4)}"
   end
@@ -61,69 +63,62 @@ defmodule CourierWeb.EnvironmentLiveTest do
       |> follow_redirect(conn, env_path(environment))
 
     assert html =~ "webhook cadastrado no Postmark"
+
+    {:ok, lv, html} = live(conn, env_path(environment, "/email?provider=postmark"))
     assert html =~ "/webhooks/postmark/#{environment.id}"
     assert html =~ "••••9876"
     refute html =~ "tok-9876"
+
+    assert lv |> element("#register-inbound") |> render_click() =~
+             "Webhook cadastrado no Postmark."
   end
 
   test "saves a sandbox config without a token", %{conn: conn, environment: environment} do
-    {:ok, lv, _html} = live(conn, env_path(environment, "/email"))
-
-    html =
-      lv
-      |> form("#config_form", channel_config: %{provider: "sandbox"})
-      |> render_change()
+    {:ok, lv, html} = live(conn, env_path(environment, "/email?provider=sandbox"))
 
     refute html =~ "Server API Token"
     refute html =~ "Message stream"
 
-    {:ok, _lv, html} =
+    {:ok, lv, html} =
       lv
-      |> form("#config_form",
-        channel_config: %{provider: "sandbox", from_email: "a@exemplo.com.br"}
-      )
+      |> form("#config_form", channel_config: %{from_email: "a@exemplo.com.br"})
       |> render_submit()
       |> follow_redirect(conn, env_path(environment))
 
     assert html =~ "Configuração salva."
-    assert html =~ "Sandbox do Courier"
-    refute html =~ "Webhook do Postmark"
+    assert has_element?(lv, "#provider-sandbox", "Em uso")
+
+    {:ok, lv, _html} = live(conn, env_path(environment, "/email?provider=sandbox"))
+    refute has_element?(lv, "#register-inbound")
   end
 
   test "saves a Brevo config and shows its webhook", %{conn: conn, environment: environment} do
-    {:ok, lv, _html} = live(conn, env_path(environment, "/email"))
-
-    html =
-      lv
-      |> form("#config_form", channel_config: %{provider: "brevo"})
-      |> render_change()
+    {:ok, lv, html} = live(conn, env_path(environment, "/email?provider=brevo"))
 
     assert html =~ "API Key"
     refute html =~ "Message stream"
 
-    {:ok, _lv, html} =
+    {:ok, lv, html} =
       lv
       |> form("#config_form",
-        channel_config: %{
-          provider: "brevo",
-          server_token: "xkeysib-5555",
-          from_email: "a@exemplo.com.br"
-        }
+        channel_config: %{server_token: "xkeysib-5555", from_email: "a@exemplo.com.br"}
       )
       |> render_submit()
       |> follow_redirect(conn, env_path(environment))
 
     assert html =~ "Configuração salva e webhook cadastrado no Brevo."
-    assert html =~ "Webhook do Brevo"
+    assert has_element?(lv, "#provider-brevo", "Em uso")
+    assert has_element?(lv, "#provider-postmark", "Não configurado")
+
+    {:ok, _lv, html} = live(conn, env_path(environment, "/email"))
     assert html =~ "/webhooks/brevo/#{environment.id}"
-    refute html =~ "Webhook do Postmark"
   end
 
   test "configures a second provider and switches to it", %{conn: conn} do
     {environment, _token} = brevo_environment_fixture()
     {:ok, lv, _html} = live(conn, env_path(environment))
 
-    assert has_element?(lv, "#email-config-brevo", "Em uso")
+    assert has_element?(lv, "#provider-brevo", "Em uso")
     refute has_element?(lv, "#use-brevo")
 
     {:ok, lv, _html} = live(conn, env_path(environment, "/email?provider=postmark"))
@@ -135,12 +130,10 @@ defmodule CourierWeb.EnvironmentLiveTest do
       |> follow_redirect(conn, env_path(environment))
 
     assert html =~ "O ambiente continua enviando pelo Brevo."
-    assert html =~ "Webhook do Brevo"
-    assert html =~ "Webhook do Postmark"
 
     html = lv |> element("#use-postmark") |> render_click()
     assert html =~ "O ambiente agora envia pelo Postmark."
-    assert has_element?(lv, "#email-config-postmark", "Em uso")
+    assert has_element?(lv, "#provider-postmark", "Em uso")
     assert has_element?(lv, "#use-brevo")
     assert Apps.email_config(environment).provider == :postmark
   end
@@ -169,7 +162,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
         recipients: %{allowed_recipients: "@setbox.com.br", blocked_recipients: ""}
       )
       |> render_submit()
-      |> follow_redirect(conn, env_path(environment))
+      |> follow_redirect(conn, env_path(environment, "?aba=destinatarios"))
 
     assert html =~ "Listas de destinatários salvas"
     assert html =~ "@setbox.com.br"
@@ -195,7 +188,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
       lv
       |> form("#webhook_form", environment: %{webhook_url: "https://app.test/other"})
       |> render_submit()
-      |> follow_redirect(conn, env_path(environment))
+      |> follow_redirect(conn, env_path(environment, "?aba=aplicacao"))
 
     assert html =~ "https://app.test/other"
     refute html =~ "whsec_"

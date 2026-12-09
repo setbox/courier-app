@@ -269,23 +269,41 @@ defmodule Courier.Core.Apps do
   def inbound_username, do: "courier"
 
   def register_postmark_webhook(%ChannelConfig{} = config, inbound_url) do
-    result =
-      Postmark.upsert_webhook(config.server_token, config.postmark_webhook_id, %{
-        url: inbound_url,
-        username: inbound_username(),
-        password: config.inbound_password,
-        message_stream: config.message_stream
-      })
-
     changes =
-      case result do
-        {:ok, webhook_id} -> [postmark_webhook_id: webhook_id, postmark_webhook_error: nil]
-        {:error, reason} -> [postmark_webhook_error: Postmark.describe_error(reason)]
-      end
+      postmark_webhook(config, inbound_url, config.message_stream, config.postmark_webhook_id)
+
+    marketing = marketing_webhook(config, inbound_url)
 
     config
-    |> Ecto.Changeset.change(changes)
+    |> Ecto.Changeset.change(
+      postmark_webhook_id: changes.id,
+      postmark_webhook_error: changes.error,
+      postmark_marketing_webhook_id: marketing.id,
+      postmark_marketing_webhook_error: marketing.error
+    )
     |> Repo.update!()
+  end
+
+  defp marketing_webhook(config, inbound_url) do
+    stream = ChannelConfig.marketing_stream()
+
+    if config.message_stream == stream,
+      do: %{id: nil, error: nil},
+      else: postmark_webhook(config, inbound_url, stream, config.postmark_marketing_webhook_id)
+  end
+
+  defp postmark_webhook(config, inbound_url, stream, webhook_id) do
+    attrs = %{
+      url: inbound_url,
+      username: inbound_username(),
+      password: config.inbound_password,
+      message_stream: stream
+    }
+
+    case Postmark.upsert_webhook(config.server_token, webhook_id, attrs) do
+      {:ok, id} -> %{id: id, error: nil}
+      {:error, reason} -> %{id: webhook_id, error: Postmark.describe_error(reason)}
+    end
   end
 
   def register_brevo_webhook(%ChannelConfig{} = config, inbound_url) do

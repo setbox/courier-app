@@ -67,7 +67,7 @@ defmodule CourierWeb.AppLiveTest do
       |> render_submit()
       |> follow_redirect(conn)
 
-    assert html =~ "Nenhum token gerado"
+    assert html =~ "Configure um provider"
     refute html =~ "<form"
   end
 

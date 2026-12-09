@@ -25,7 +25,9 @@ defmodule CourierWeb.EnvironmentLive.Recipients do
         {:noreply,
          socket
          |> put_flash(:info, "Listas de destinatários salvas.")
-         |> push_navigate(to: ~p"/apps/#{environment.app}/environments/#{environment}")}
+         |> push_navigate(
+           to: ~p"/apps/#{environment.app}/environments/#{environment}?aba=destinatarios"
+         )}
 
       {:error, changeset} ->
         {:noreply,
@@ -40,7 +42,9 @@ defmodule CourierWeb.EnvironmentLive.Recipients do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
-      <.back_link navigate={~p"/apps/#{@environment.app}/environments/#{@environment}"}>
+      <.back_link navigate={
+        ~p"/apps/#{@environment.app}/environments/#{@environment}?aba=destinatarios"
+      }>
         {@environment.app.name} / {@environment.name}
       </.back_link>
 
@@ -77,7 +81,9 @@ defmodule CourierWeb.EnvironmentLive.Recipients do
             placeholder="cliente.antigo@exemplo.com.br"
           />
           <.acoes class="col-span-full mt-2">
-            <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}"}>
+            <.button navigate={
+              ~p"/apps/#{@environment.app}/environments/#{@environment}?aba=destinatarios"
+            }>
               Cancelar
             </.button>
             <.button variant="primary" phx-disable-with="Salvando...">Salvar</.button>
