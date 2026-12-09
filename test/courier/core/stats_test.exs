@@ -86,7 +86,22 @@ defmodule Courier.Core.StatsTest do
     assert series.by_provider[:brevo] |> Enum.sum() == 5
 
     assert Stats.series(:days_7, %{category: :marketing}).totals.sent == 1
+    assert Stats.series(:days_7, %{category: [:marketing, :transactional]}).totals.sent == 7
+    assert Stats.series(:days_7, %{environment_ids: [environment.id]}).totals.sent == 7
+    assert Stats.series(:days_7, %{environment_ids: []}).totals.sent == 0
     assert length(Stats.series(:months_12).buckets) == 12
+
+    Repo.insert!(%DailyStat{
+      day: yesterday,
+      environment_id: environment.id,
+      provider: :sandbox,
+      category: :transactional,
+      sent: 9
+    })
+
+    series = Stats.series(:days_7)
+    assert series.totals.sent == 7
+    refute Map.has_key?(series.by_provider, :sandbox)
   end
 
   test "rebuild stores closed days and replaces them on the next run", %{environment: environment} do

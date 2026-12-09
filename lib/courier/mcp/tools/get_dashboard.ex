@@ -1,6 +1,6 @@
 defmodule Courier.MCP.Tools.GetDashboard do
   @moduledoc """
-  Painel do Courier: totais do período (enviados, entregues, com erro, não encontrado, devolvidos, spam) e a série por dia (7 ou 30 dias) ou por mês (12 meses), mais os enviados por provider. Dias no horário de Brasília.
+  Painel do Courier: totais do período (enviados, entregues, com erro, não encontrado, devolvidos, spam) e a série por dia (7 ou 30 dias) ou por mês (12 meses), mais os enviados por provider. Não conta o Sandbox do Courier. Dias no horário de Brasília.
   """
 
   use Anubis.Server.Component, type: :tool, annotations: %{"readOnlyHint" => true}

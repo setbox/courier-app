@@ -33,6 +33,18 @@ defmodule Courier.Core.Apps do
     |> Map.new()
   end
 
+  def list_environments_not_using(provider) do
+    Repo.all(
+      from e in Environment,
+        left_join: c in ChannelConfig,
+        on: c.environment_id == e.id and c.channel == :email,
+        join: a in assoc(e, :app),
+        where: is_nil(c.id) or c.provider != ^provider,
+        order_by: [asc: a.name, asc: e.name],
+        preload: [app: a]
+    )
+  end
+
   def list_environments_using(provider) do
     Repo.all(
       from e in Environment,

@@ -40,8 +40,15 @@ defmodule CourierWeb.EmailLiveTest do
     {:ok, lv, html} = live(conn, ~p"/emails/#{email}")
     assert html =~ "ana@exemplo.com.br"
     assert html =~ "Enviado ao provider"
+    refute has_element?(lv, "#email-body")
 
+    html = lv |> element("#deliveries button", "Reenviar") |> render_click()
+    assert html =~ "Reenvio agendado"
+
+    lv |> element("#tab-preview") |> render_click()
+    assert_patch(lv, ~p"/emails/#{email}?aba=visualizacao")
     assert has_element?(lv, "#email-body iframe")
+    refute has_element?(lv, "#deliveries")
 
     html = lv |> element(~s{button[phx-value-view="text"]}) |> render_click()
     assert html =~ "Olá"
@@ -49,9 +56,6 @@ defmodule CourierWeb.EmailLiveTest do
 
     lv |> element(~s{button[phx-value-view="html"]}) |> render_click()
     assert lv |> element(~s{button[phx-value-width="mobile"]}) |> render_click() =~ "w-[375px]"
-
-    html = lv |> element("#deliveries button", "Reenviar") |> render_click()
-    assert html =~ "Reenvio agendado"
   end
 
   test "marks an email kept by the sandbox", %{conn: conn} do

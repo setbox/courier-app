@@ -138,6 +138,34 @@ defmodule CourierWeb.PanelComponents do
     """
   end
 
+  attr :label, :string, required: true
+
+  slot :item, required: true do
+    attr :patch, :string, required: true
+    attr :active, :boolean
+    attr :id, :string
+  end
+
+  def abas(assigns) do
+    ~H"""
+    <nav aria-label={@label} class="flex gap-1 overflow-x-auto border-b border-base-300">
+      <.link
+        :for={item <- @item}
+        id={item[:id]}
+        patch={item.patch}
+        aria-current={item[:active] && "page"}
+        class={[
+          "-mb-px flex min-h-11 items-center border-b-2 px-4 text-sm whitespace-nowrap",
+          (item[:active] && "border-accent font-bold") ||
+            "border-transparent font-semibold text-neutral hover:text-base-content"
+        ]}
+      >
+        {render_slot(item)}
+      </.link>
+    </nav>
+    """
+  end
+
   slot :item, required: true do
     attr :navigate, :string
     attr :active, :boolean

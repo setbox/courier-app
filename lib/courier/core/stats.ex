@@ -72,11 +72,13 @@ defmodule Courier.Core.Stats do
     stored =
       Repo.all(
         from s in filtered(DailyStat, filters),
-          where: s.day >= ^from and s.day <= ^to and s.day < ^today
+          where: s.day >= ^from and s.day <= ^to and s.day < ^today and s.provider != :sandbox
       )
 
     live =
-      if Date.compare(to, today) != :lt, do: today |> aggregate(today) |> keep(filters), else: []
+      if Date.compare(to, today) != :lt,
+        do: today |> aggregate(today) |> Enum.reject(&(&1.provider == :sandbox)) |> keep(filters),
+        else: []
 
     rows = Enum.map(stored, &Map.from_struct/1) ++ live
     buckets = buckets(from, to, bucket)
@@ -128,7 +130,9 @@ defmodule Courier.Core.Stats do
   defp filtered(query, filters) do
     Enum.reduce(filters, query, fn
       {:environment_id, id}, q when is_binary(id) -> where(q, [s], s.environment_id == ^id)
+      {:environment_ids, ids}, q when is_list(ids) -> where(q, [s], s.environment_id in ^ids)
       {:category, c}, q when is_atom(c) and not is_nil(c) -> where(q, [s], s.category == ^c)
+      {:category, cs}, q when is_list(cs) -> where(q, [s], s.category in ^cs)
       _, q -> q
     end)
   end
@@ -137,7 +141,9 @@ defmodule Courier.Core.Stats do
     Enum.filter(rows, fn row ->
       Enum.all?(filters, fn
         {:environment_id, id} when is_binary(id) -> row.environment_id == id
+        {:environment_ids, ids} when is_list(ids) -> row.environment_id in ids
         {:category, c} when is_atom(c) and not is_nil(c) -> row.category == c
+        {:category, cs} when is_list(cs) -> row.category in cs
         _ -> true
       end)
     end)

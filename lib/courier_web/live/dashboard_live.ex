@@ -27,14 +27,19 @@ defmodule CourierWeb.DashboardLive do
     %{key: :spam, label: "Spam", class: "text-warning"}
   ]
 
-  @provider_classes %{postmark: "text-accent", brevo: "text-info", sandbox: "text-neutral"}
+  @provider_classes %{postmark: "text-accent", brevo: "text-info"}
+  @categories [
+    {"transactional", :transactional, "Transacional"},
+    {"marketing", :marketing, "Marketing"}
+  ]
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
      |> assign(:page_title, "Painel")
-     |> assign(:environments, Apps.list_environments())
+     |> assign(:all_environments, Apps.list_environments())
+     |> assign(:environments, Apps.list_environments_not_using(:sandbox))
      |> assign(:hidden, MapSet.new())}
   end
 
@@ -42,31 +47,68 @@ defmodule CourierWeb.DashboardLive do
   def handle_params(params, _url, socket) do
     {code, period, _label} = List.keyfind(@periods, params["period"], 0, Enum.at(@periods, 1))
 
+    app_id = blank_to_nil(params["app_id"])
+    environments = Enum.filter(socket.assigns.environments, &(&1.app_id == app_id))
+
+    environment_id =
+      Enum.find_value(environments, &(&1.id == params["environment_id"] && &1.id))
+
+    categories = categories(params["category"])
+
     filters = %{
-      environment_id: blank_to_nil(params["environment_id"]),
-      category: category(params["category"])
+      environment_id: environment_id,
+      environment_ids: environment_id == nil && app_id && app_environment_ids(socket, app_id),
+      category: categories
     }
 
     series = Stats.series(period, filters)
 
+    params =
+      params
+      |> Map.take(["app_id", "environment_id", "category"])
+      |> Map.reject(fn {_key, value} -> value in [nil, "", []] end)
+
     {:noreply,
      socket
      |> assign(:period, code)
-     |> assign(:params, Map.take(params, ["environment_id", "category"]))
-     |> assign(
-       :filter_form,
-       to_form(Map.take(params, ["environment_id", "category"]), as: :filters)
-     )
+     |> assign(:params, params)
+     |> assign(:filter_form, to_form(params, as: :filters))
+     |> assign(:app_id, app_id)
+     |> assign(:environment_id, environment_id)
+     |> assign(:app_environments, environments)
+     |> assign(:categories, categories)
      |> assign(:series, series)
      |> assign(:labels, Enum.map(series.buckets, &label(&1, series.bucket)))}
   end
 
+  defp app_environment_ids(socket, app_id) do
+    for env <- socket.assigns.all_environments, env.app_id == app_id, do: env.id
+  end
+
+  defp categories(values) do
+    picked = for {code, category, _label} <- @categories, code in List.wrap(values), do: category
+    if picked == [], do: Enum.map(@categories, &elem(&1, 1)), else: picked
+  end
+
+  defp apps(environments) do
+    environments |> Enum.map(& &1.app) |> Enum.uniq_by(& &1.id)
+  end
+
   @impl true
   def handle_event("filter", %{"filters" => filters}, socket) do
+    filters =
+      if filters["app_id"] != socket.assigns.params["app_id"],
+        do: Map.delete(filters, "environment_id"),
+        else: filters
+
+    category = Enum.reject(List.wrap(filters["category"]), &(&1 == ""))
+    category = if length(category) == length(@categories), do: [], else: category
+
     params =
       filters
-      |> Map.take(["environment_id", "category"])
-      |> Map.reject(fn {_key, value} -> value in [nil, ""] end)
+      |> Map.take(["app_id", "environment_id"])
+      |> Map.put("category", category)
+      |> Map.reject(fn {_key, value} -> value in [nil, "", []] end)
       |> Map.put("period", socket.assigns.period)
 
     {:noreply, push_patch(socket, to: ~p"/?#{params}")}
@@ -87,10 +129,6 @@ defmodule CourierWeb.DashboardLive do
   defp blank_to_nil(value) when value in [nil, ""], do: nil
   defp blank_to_nil(value), do: value
 
-  defp category("transactional"), do: :transactional
-  defp category("marketing"), do: :marketing
-  defp category(_value), do: nil
-
   defp label(date, :day), do: Calendar.strftime(date, "%d/%m")
   defp label(date, :month), do: Enum.at(@months, date.month - 1)
 
@@ -102,12 +140,11 @@ defmodule CourierWeb.DashboardLive do
   end
 
   defp provider_series(by_provider, bucket_count) do
-    Enum.map(ChannelConfig.providers(), fn provider ->
+    Enum.map(ChannelConfig.providers() -- [:sandbox], fn provider ->
       %{
         key: provider,
         label: ChannelConfig.provider_label(provider),
         class: Map.fetch!(@provider_classes, provider),
-        dashed: provider == :sandbox,
         values: Map.get(by_provider, provider, List.duplicate(0, bucket_count))
       }
     end)
@@ -130,6 +167,8 @@ defmodule CourierWeb.DashboardLive do
       }
     end)
   end
+
+  defp categories_options, do: @categories
 
   defp subtitle("7d"), do: "Últimos 7 dias, por dia"
   defp subtitle("30d"), do: "Últimos 30 dias, por dia"
@@ -159,25 +198,44 @@ defmodule CourierWeb.DashboardLive do
           phx-change="filter"
           class="flex flex-wrap items-center gap-2"
         >
-          <select name="filters[environment_id]" class="select w-56" aria-label="Ambiente">
+          <select name="filters[app_id]" class="select w-52" aria-label="Aplicação">
+            <option value="">Todas as aplicações</option>
+            <option :for={app <- apps(@environments)} value={app.id} selected={@app_id == app.id}>
+              {app.name}
+            </option>
+          </select>
+          <select
+            name="filters[environment_id]"
+            class="select w-44"
+            aria-label="Ambiente"
+            disabled={is_nil(@app_id)}
+          >
             <option value="">Todos os ambientes</option>
             <option
-              :for={env <- @environments}
+              :for={env <- @app_environments}
               value={env.id}
-              selected={@params["environment_id"] == env.id}
+              selected={@environment_id == env.id}
             >
-              {env.app.name} / {env.name}
+              {env.name}
             </option>
           </select>
-          <select name="filters[category]" class="select w-44" aria-label="Categoria">
-            <option value="">Todas as categorias</option>
-            <option value="transactional" selected={@params["category"] == "transactional"}>
-              Transacional
-            </option>
-            <option value="marketing" selected={@params["category"] == "marketing"}>
-              Marketing
-            </option>
-          </select>
+          <fieldset class="flex items-center gap-4 px-2">
+            <legend class="sr-only">Categorias</legend>
+            <input type="hidden" name="filters[category][]" value="" />
+            <label
+              :for={{code, category, label} <- categories_options()}
+              class="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
+            >
+              <input
+                type="checkbox"
+                name="filters[category][]"
+                value={code}
+                checked={category in @categories}
+                class="checkbox checkbox-sm"
+              />
+              {label}
+            </label>
+          </fieldset>
         </.form>
         <.segmentos label="Período">
           <:item

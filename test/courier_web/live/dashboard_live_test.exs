@@ -32,8 +32,46 @@ defmodule CourierWeb.DashboardLiveTest do
     html = lv |> element("a", "12 meses") |> render_click()
     assert html =~ "Últimos 12 meses, por mês"
 
-    lv |> form("#dashboard_filters", filters: %{category: "marketing"}) |> render_change()
-    assert_patch(lv, ~p"/?#{[category: "marketing", period: "12m"]}")
+    lv |> form("#dashboard_filters", filters: %{category: ["", "marketing"]}) |> render_change()
+    assert_patch(lv, ~p"/?#{[category: ["marketing"], period: "12m"]}")
+    refute has_element?(lv, ~s{input[value="transactional"][checked]})
+    assert has_element?(lv, ~s{input[value="marketing"][checked]})
+
+    lv
+    |> form("#dashboard_filters", filters: %{category: ["", "transactional", "marketing"]})
+    |> render_change()
+
+    assert_patch(lv, ~p"/?#{[period: "12m"]}")
+  end
+
+  test "picks the app first, then its environment, and leaves the sandbox out", %{
+    conn: conn,
+    environment: environment
+  } do
+    {sandbox, _token} = sandbox_environment_fixture(%{name: "local"})
+    {:ok, _} = sandbox |> email_fixture() |> Emails.mark_sent("sandbox-1", :sandbox)
+
+    {:ok, lv, html} = live(conn, ~p"/")
+    refute html =~ "Sandbox"
+    refute html =~ sandbox.app.name
+    assert has_element?(lv, ~s{select[name="filters[environment_id]"][disabled]})
+    assert lv |> element("#kpis") |> render() =~ ">1<"
+
+    lv |> form("#dashboard_filters", filters: %{app_id: environment.app_id}) |> render_change()
+    assert_patch(lv, ~p"/?#{[app_id: environment.app_id, period: "30d"]}")
+    refute has_element?(lv, ~s{select[name="filters[environment_id]"][disabled]})
+    assert has_element?(lv, ~s{option[value="#{environment.id}"]})
+
+    lv
+    |> form("#dashboard_filters",
+      filters: %{app_id: environment.app_id, environment_id: environment.id}
+    )
+    |> render_change()
+
+    assert_patch(
+      lv,
+      ~p"/?#{[app_id: environment.app_id, environment_id: environment.id, period: "30d"]}"
+    )
   end
 
   test "hides a series from the legend", %{conn: conn} do
