@@ -125,6 +125,8 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   resto da devolução é "devolvido".
 - **O e-mail guarda o provider** que o enviou ou recusou (`emails.provider`), para o gráfico por provider
   não mudar quando o ambiente troca de provider.
+- **O ambiente `local` fica fora do Painel** (2026-12-09): como o Sandbox, qualquer que seja o provider.
+  `Stats.series` ignora os ambientes de slug `local`, e o filtro não os lista.
 - **O Sandbox fica fora do Painel** (2026-12-09): `Stats.series` ignora as linhas com provider
   `sandbox` (o contador continua gravado), o gráfico por provider não tem a série e o filtro não lista
   ambientes que usam o Sandbox. O MCP `get_dashboard` segue a mesma regra. Os e-mails do Sandbox

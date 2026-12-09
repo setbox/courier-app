@@ -104,6 +104,24 @@ defmodule Courier.Core.StatsTest do
     refute Map.has_key?(series.by_provider, :sandbox)
   end
 
+  test "series leaves local environments out, whatever the provider" do
+    {local, _token} = configured_environment_fixture(%{name: "local"})
+    sent_email(local)
+
+    Repo.insert!(%DailyStat{
+      day: Date.add(Stats.today(), -1),
+      environment_id: local.id,
+      provider: :brevo,
+      category: :transactional,
+      sent: 5
+    })
+
+    series = Stats.series(:days_7)
+    assert series.totals.sent == 0
+    assert series.by_provider == %{}
+    assert Stats.series(:days_7, %{environment_id: local.id}).totals.sent == 0
+  end
+
   test "rebuild stores closed days and replaces them on the next run", %{environment: environment} do
     yesterday = Date.add(Stats.today(), -1)
 

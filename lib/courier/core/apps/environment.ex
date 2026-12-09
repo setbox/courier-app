@@ -4,6 +4,8 @@ defmodule Courier.Core.Apps.Environment do
 
   alias Courier.Core.Apps.{App, ChannelConfig}
 
+  @local_slug "local"
+
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
   schema "environments" do
@@ -37,6 +39,10 @@ defmodule Courier.Core.Apps.Environment do
 
     timestamps(type: :utc_datetime)
   end
+
+  def local_slug, do: @local_slug
+
+  def local?(%__MODULE__{slug: slug}), do: slug == @local_slug
 
   def changeset(environment, attrs) do
     environment

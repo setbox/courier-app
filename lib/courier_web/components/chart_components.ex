@@ -70,6 +70,7 @@ defmodule CourierWeb.ChartComponents do
             />
             <path
               :for={s <- @paths}
+              :if={s.class != "text-accent"}
               d={"#{s.d} L1000 230 L0 230 Z"}
               class={s.class}
               fill="currentColor"

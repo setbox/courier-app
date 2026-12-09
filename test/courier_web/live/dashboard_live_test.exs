@@ -101,6 +101,13 @@ defmodule CourierWeb.DashboardLiveTest do
     assert_redirect(lv, path)
   end
 
+  test "leaves local environments out of the filter", %{conn: conn} do
+    {local, _token} = configured_environment_fixture(%{name: "local"})
+
+    {:ok, _lv, html} = live(conn, ~p"/")
+    refute html =~ local.app.name
+  end
+
   test "hides a series from the legend", %{conn: conn} do
     {:ok, lv, _html} = live(conn, ~p"/")
 

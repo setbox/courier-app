@@ -4,7 +4,7 @@ defmodule CourierWeb.DashboardLive do
   import CourierWeb.ChartComponents
 
   alias Courier.Core.Apps
-  alias Courier.Core.Apps.ChannelConfig
+  alias Courier.Core.Apps.{ChannelConfig, Environment}
   alias Courier.Core.Stats
   alias CourierWeb.Format
 
@@ -39,7 +39,7 @@ defmodule CourierWeb.DashboardLive do
      socket
      |> assign(:page_title, "Painel")
      |> assign(:all_environments, Apps.list_environments())
-     |> assign(:environments, Apps.list_environments_not_using(:sandbox))
+     |> assign(:environments, charted_environments())
      |> assign(:hidden, MapSet.new())}
   end
 
@@ -81,6 +81,9 @@ defmodule CourierWeb.DashboardLive do
      |> assign(:labels, Enum.map(series.buckets, &label(&1, series.bucket)))
      |> assign(:links, Enum.map(series.buckets, &link_to_emails(&1, series.bucket, params)))}
   end
+
+  defp charted_environments,
+    do: Enum.reject(Apps.list_environments_not_using(:sandbox), &Environment.local?/1)
 
   defp app_environment_ids(socket, app_id) do
     for env <- socket.assigns.all_environments, env.app_id == app_id, do: env.id

@@ -1,6 +1,7 @@
 defmodule Courier.Core.Stats do
   import Ecto.Query, warn: false
 
+  alias Courier.Core.Apps.Environment
   alias Courier.Core.Emails.{Email, Recipient}
   alias Courier.Core.Stats.DailyStat
   alias Courier.Repo
@@ -68,16 +69,23 @@ defmodule Courier.Core.Stats do
   def series(period, filters \\ %{}) do
     {from, to, bucket} = range(period)
     today = today()
+    local_ids = local_environment_ids()
 
     stored =
       Repo.all(
         from s in filtered(DailyStat, filters),
-          where: s.day >= ^from and s.day <= ^to and s.day < ^today and s.provider != :sandbox
+          where:
+            s.day >= ^from and s.day <= ^to and s.day < ^today and s.provider != :sandbox and
+              s.environment_id not in ^local_ids
       )
 
     live =
       if Date.compare(to, today) != :lt,
-        do: today |> aggregate(today) |> Enum.reject(&(&1.provider == :sandbox)) |> keep(filters),
+        do:
+          today
+          |> aggregate(today)
+          |> Enum.reject(&(&1.provider == :sandbox or &1.environment_id in local_ids))
+          |> keep(filters),
         else: []
 
     rows = Enum.map(stored, &Map.from_struct/1) ++ live
@@ -91,6 +99,10 @@ defmodule Courier.Core.Stats do
         Enum.map(buckets, fn b -> totals(Enum.filter(rows, &(bucket_of(&1.day, bucket) == b))) end),
       by_provider: by_provider(rows, buckets, bucket)
     }
+  end
+
+  defp local_environment_ids do
+    Repo.all(from e in Environment, where: e.slug == ^Environment.local_slug(), select: e.id)
   end
 
   def since(period) do
