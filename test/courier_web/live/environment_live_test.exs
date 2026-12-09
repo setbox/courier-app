@@ -119,6 +119,32 @@ defmodule CourierWeb.EnvironmentLiveTest do
     refute html =~ "Webhook do Postmark"
   end
 
+  test "configures a second provider and switches to it", %{conn: conn} do
+    {environment, _token} = brevo_environment_fixture()
+    {:ok, lv, _html} = live(conn, env_path(environment))
+
+    assert has_element?(lv, "#email-config-brevo", "Em uso")
+    refute has_element?(lv, "#use-brevo")
+
+    {:ok, lv, _html} = live(conn, env_path(environment, "/email?provider=postmark"))
+
+    {:ok, lv, html} =
+      lv
+      |> form("#config_form", channel_config: %{server_token: "pm-4321"})
+      |> render_submit()
+      |> follow_redirect(conn, env_path(environment))
+
+    assert html =~ "O ambiente continua enviando pelo Brevo."
+    assert html =~ "Webhook do Brevo"
+    assert html =~ "Webhook do Postmark"
+
+    html = lv |> element("#use-postmark") |> render_click()
+    assert html =~ "O ambiente agora envia pelo Postmark."
+    assert has_element?(lv, "#email-config-postmark", "Em uso")
+    assert has_element?(lv, "#use-brevo")
+    assert Apps.email_config(environment).provider == :postmark
+  end
+
   test "keeps the user on the email page when invalid", %{conn: conn, environment: environment} do
     {:ok, lv, _html} = live(conn, env_path(environment, "/email"))
     html = lv |> form("#config_form", channel_config: %{from_email: "x"}) |> render_submit()

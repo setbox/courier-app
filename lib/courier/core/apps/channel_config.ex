@@ -12,6 +12,7 @@ defmodule Courier.Core.Apps.ChannelConfig do
   schema "channel_configs" do
     field :channel, Ecto.Enum, values: @channels
     field :provider, Ecto.Enum, values: @providers
+    field :active, :boolean, default: false
     field :server_token, Courier.Encrypted.Binary, redact: true
     field :server_token_hint, :string
     field :from_email, :string
@@ -78,7 +79,7 @@ defmodule Courier.Core.Apps.ChannelConfig do
     )
     |> validate_length(:from_name, max: 120, message: "deve ter no máximo 120 caracteres")
     |> validate_provider_fields()
-    |> unique_constraint([:environment_id, :channel])
+    |> unique_constraint([:environment_id, :channel, :provider])
     |> ensure_inbound_password()
   end
 
@@ -125,14 +126,7 @@ defmodule Courier.Core.Apps.ChannelConfig do
   end
 
   defp validate_provider_token(changeset, provider) do
-    switched? = changed?(changeset, :provider) and not is_nil(changeset.data.provider)
-    new_token? = changed?(changeset, :server_token)
-
-    if switched? and not new_token? do
-      add_error(changeset, :server_token, token_message(provider))
-    else
-      validate_required(changeset, [:server_token], message: token_message(provider))
-    end
+    validate_required(changeset, [:server_token], message: token_message(provider))
   end
 
   defp token_message(:brevo), do: "informe a API Key do Brevo"

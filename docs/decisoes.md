@@ -25,7 +25,7 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   Não precisa de credencial, só de remetente. O e-mail vai a `sent` com `provider_message_id`
   `sandbox-<uuid>`, sem eventos de entrega. As configurações que usavam o Mailtrap viraram sandbox
   na migration. O que o Mailtrap fazia e o sandbox não faz (análise de spam e de HTML, SMTP, caixa
-  compartilhada) ficou em issues. Trocar de provider para Postmark ou Brevo exige informar o token.
+  compartilhada) ficou em issues. Desde 2026-12-09, trocar de provider não exige informar o token de novo.
 - **Brevo como terceiro provider de e-mail** (2026-11-19). Envio por `POST /v3/smtp/email` com
   `api-key` e eventos por webhook transacional cadastrado ao salvar, como no Postmark. A API do Brevo
   recusa credencial na URL ("Enter valid notify url") e só aceita `auth` do tipo `bearer` (Basic
@@ -34,6 +34,12 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   o Courier guarda sem os sinais. `soft_bounce` e `deferred` são ignorados (o Brevo tenta de novo);
   `hard_bounce`, `blocked` e `invalid_email` viram bounce. Respostas `400` a `403` falham na hora;
   o resto é transitório.
+- **Vários providers por ambiente, um em uso** (2026-12-09). Cada ambiente guarda uma configuração por
+  provider (`channel_configs`, única por ambiente, canal e provider), com credencial, remetente e
+  webhook próprios, e só uma com `active`. A pessoa escolhe qual usar na tela do ambiente; salvar
+  outra não muda a que está em uso. Vale para os e-mails novos e para os da fila, inclusive os que
+  estão tentando de novo. Os eventos do provider anterior continuam chegando, porque cada webhook
+  confere a senha da sua própria configuração. A troca automática em caso de falha fica para depois.
 - **Menu Providers é só visão** (2026-11-19): lista os providers e os ambientes que usam cada um.
   A credencial continua por ambiente; não há conta de provider compartilhada.
 - **Credencial do provider cifrada com Cloak** (`Courier.Vault`, chave em `CLOAK_KEY`). A tela mostra

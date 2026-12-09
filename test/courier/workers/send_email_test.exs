@@ -118,6 +118,34 @@ defmodule Courier.Workers.SendEmailTest do
     end
   end
 
+  test "a queued email leaves by the provider active when it is sent" do
+    {environment, _token} = brevo_environment_fixture()
+    transactional = email_fixture(environment)
+    marketing = email_fixture(environment, %{"category" => "marketing"})
+
+    {:ok, _} =
+      Apps.save_email_config(
+        environment,
+        %{"provider" => "postmark", "server_token" => "pm-backup", "message_stream" => "avisos"},
+        "u"
+      )
+
+    {:ok, _} = Apps.activate_email_provider(environment, :postmark)
+
+    PostmarkStub.respond_with(fn opts ->
+      send(self(), {:email_payload, opts})
+      {:ok, %{status: 200, body: %{"MessageID" => Ecto.UUID.generate()}}}
+    end)
+
+    for {email, stream} <- [{transactional, "avisos"}, {marketing, "broadcast"}] do
+      assert :ok = perform_job(SendEmail, %{email_id: email.id})
+      assert_received {:email_payload, opts}
+      assert {"x-postmark-server-token", "pm-backup"} in opts[:headers]
+      assert opts[:json]["MessageStream"] == stream
+      assert Repo.get!(Email, email.id).provider == :postmark
+    end
+  end
+
   describe "Brevo" do
     alias Courier.Connectors.BrevoStub
 

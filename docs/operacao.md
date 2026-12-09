@@ -47,6 +47,12 @@ Bearer: a API do Brevo recusa credencial na URL e só aceita `auth` Bearer. Cada
 tela do Brevo, use Basic Auth com o usuário `courier` e a mesma senha. Rastreio de abertura e clique é ligado na
 conta do Brevo, não por e-mail. O Brevo limita a 40 webhooks por conta.
 
+## Trocar de provider
+
+Na tela do ambiente, em E-mail, configure o outro provider ("Configurar outro provider") e clique em
+"Enviar pelo ...". A troca vale na hora, também para os e-mails que ainda estão na fila. E-mail que já
+falhou não é reenviado. O remetente precisa estar verificado nos dois providers.
+
 ## Sandbox do Courier
 
 Para ambientes de teste (local, dev, stage). Na tela do e-mail do ambiente, escolha "Sandbox do

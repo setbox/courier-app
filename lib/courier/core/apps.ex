@@ -26,7 +26,7 @@ defmodule Courier.Core.Apps do
   def count_environments_by_provider do
     Repo.all(
       from c in ChannelConfig,
-        where: c.channel == :email,
+        where: c.channel == :email and c.active,
         group_by: c.provider,
         select: {c.provider, count(c.id)}
     )
@@ -37,7 +37,7 @@ defmodule Courier.Core.Apps do
     Repo.all(
       from e in Environment,
         left_join: c in ChannelConfig,
-        on: c.environment_id == e.id and c.channel == :email,
+        on: c.environment_id == e.id and c.channel == :email and c.active,
         join: a in assoc(e, :app),
         where: is_nil(c.id) or c.provider != ^provider,
         order_by: [asc: a.name, asc: e.name],
@@ -49,7 +49,7 @@ defmodule Courier.Core.Apps do
     Repo.all(
       from e in Environment,
         join: c in ChannelConfig,
-        on: c.environment_id == e.id and c.channel == :email,
+        on: c.environment_id == e.id and c.channel == :email and c.active,
         join: a in assoc(e, :app),
         where: c.provider == ^provider,
         order_by: [asc: a.name, asc: e.name],
@@ -172,33 +172,84 @@ defmodule Courier.Core.Apps do
   end
 
   def email_config(%Environment{id: environment_id}) do
-    Repo.get_by(ChannelConfig, environment_id: environment_id, channel: :email)
+    Repo.get_by(ChannelConfig, environment_id: environment_id, channel: :email, active: true)
+  end
+
+  def email_config(%Environment{id: environment_id}, provider) do
+    Repo.get_by(ChannelConfig,
+      environment_id: environment_id,
+      channel: :email,
+      provider: provider
+    )
+  end
+
+  def list_email_configs(%Environment{id: environment_id}) do
+    Repo.all(
+      from c in ChannelConfig,
+        where: c.environment_id == ^environment_id and c.channel == :email,
+        order_by: [desc: c.active, asc: c.provider]
+    )
+  end
+
+  def email_config_for_edit(%Environment{} = environment, provider) do
+    email_config(environment, provider) || new_email_config(environment, provider)
+  end
+
+  defp new_email_config(environment, provider) do
+    sender = email_config(environment) || %ChannelConfig{}
+
+    %ChannelConfig{
+      environment_id: environment.id,
+      provider: provider,
+      from_email: sender.from_email,
+      from_name: sender.from_name
+    }
   end
 
   def change_email_config(%ChannelConfig{} = config, attrs \\ %{}),
     do: ChannelConfig.email_changeset(config, attrs)
 
   def save_email_config(%Environment{} = environment, attrs, inbound_url) do
-    config = email_config(environment) || %ChannelConfig{environment_id: environment.id}
+    active = email_config(environment)
+    provider = requested_provider(attrs) || (active && active.provider) || :postmark
 
-    with {:ok, config} <-
-           config |> ChannelConfig.email_changeset(attrs) |> Repo.insert_or_update() do
-      {:ok, after_save(config, inbound_url)}
+    changeset =
+      environment
+      |> email_config_for_edit(provider)
+      |> ChannelConfig.email_changeset(attrs)
+      |> activate_first(active)
+
+    with {:ok, config} <- Repo.insert_or_update(changeset) do
+      {:ok, register_webhook(config, inbound_url)}
     end
   end
 
-  defp after_save(%ChannelConfig{} = config, inbound_url) do
-    config
-    |> Ecto.Changeset.change(stale_webhook_fields(config.provider))
-    |> Repo.update!()
-    |> register_webhook(inbound_url)
+  defp requested_provider(attrs) do
+    value = attrs["provider"] || attrs[:provider]
+    Enum.find(ChannelConfig.providers(), &(to_string(&1) == to_string(value)))
   end
 
-  defp stale_webhook_fields(:postmark), do: [brevo_webhook_id: nil, brevo_webhook_error: nil]
-  defp stale_webhook_fields(:brevo), do: [postmark_webhook_id: nil, postmark_webhook_error: nil]
+  defp activate_first(changeset, nil), do: Ecto.Changeset.put_change(changeset, :active, true)
+  defp activate_first(changeset, _active), do: changeset
 
-  defp stale_webhook_fields(_provider),
-    do: stale_webhook_fields(:postmark) ++ stale_webhook_fields(:brevo)
+  def activate_email_provider(%Environment{id: environment_id} = environment, provider) do
+    config = email_config(environment, provider)
+
+    if ChannelConfig.ready?(config) do
+      Repo.transact(fn ->
+        Repo.update_all(
+          from(c in ChannelConfig,
+            where: c.environment_id == ^environment_id and c.channel == :email and c.active
+          ),
+          set: [active: false, updated_at: DateTime.utc_now(:second)]
+        )
+
+        %{config | active: false} |> Ecto.Changeset.change(active: true) |> Repo.update()
+      end)
+    else
+      {:error, :provider_not_configured}
+    end
+  end
 
   def regenerate_inbound_password(%ChannelConfig{} = config, inbound_url) do
     config

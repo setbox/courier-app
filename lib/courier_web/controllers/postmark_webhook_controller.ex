@@ -8,7 +8,7 @@ defmodule CourierWeb.PostmarkWebhookController do
 
   def create(conn, %{"environment_id" => environment_id} = params) do
     with %{} = environment <- Apps.get_environment(environment_id),
-         %{} = config <- Apps.email_config(environment),
+         %{} = config <- Apps.email_config(environment, :postmark),
          :ok <- InboundAuth.authenticate(conn, config) do
       case Emails.apply_postmark_event(environment, Map.delete(params, "environment_id")) do
         {:ok, _} ->

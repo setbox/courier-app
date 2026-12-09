@@ -206,7 +206,7 @@ defmodule Courier.Core.AppsTest do
       assert ChannelConfig.webhook_error(config) == config.brevo_webhook_error
     end
 
-    test "switching from Postmark to Brevo clears the Postmark webhook" do
+    test "a second provider is saved without replacing the active one" do
       {environment, _token} = configured_environment_fixture()
       assert Apps.email_config(environment).postmark_webhook_id
 
@@ -219,6 +219,33 @@ defmodule Courier.Core.AppsTest do
 
       assert is_nil(config.postmark_webhook_id)
       assert config.brevo_webhook_id == 77
+      refute config.active
+      assert config.from_email == "naoresponda@exemplo.com.br"
+      assert Apps.email_config(environment).provider == :postmark
+      assert Apps.email_config(environment).postmark_webhook_id
+    end
+
+    test "activating a provider switches back and forth keeping both credentials" do
+      {environment, _token} = configured_environment_fixture()
+      attrs = %{"provider" => "brevo", "server_token" => "xkeysib-1"}
+      {:ok, _} = Apps.save_email_config(environment, attrs, "u")
+
+      assert {:ok, %{provider: :brevo, active: true}} =
+               Apps.activate_email_provider(environment, :brevo)
+
+      assert Apps.email_config(environment).server_token == "xkeysib-1"
+      assert environment.id in Enum.map(Apps.list_environments_using(:brevo), & &1.id)
+      refute environment.id in Enum.map(Apps.list_environments_using(:postmark), & &1.id)
+
+      assert {:ok, _} = Apps.activate_email_provider(environment, :postmark)
+      assert {:ok, _} = Apps.activate_email_provider(environment, :postmark)
+      assert Apps.email_config(environment).server_token == "server-token-1234"
+      assert [%{active: true}, %{active: false}] = Apps.list_email_configs(environment)
+
+      assert {:error, :provider_not_configured} =
+               Apps.activate_email_provider(environment, :sandbox)
+
+      assert Apps.email_config(environment).provider == :postmark
     end
 
     test "counts and lists the environments by provider" do
@@ -234,7 +261,7 @@ defmodule Courier.Core.AppsTest do
       refute postmark.id in ids
     end
 
-    test "switching the provider requires a new token" do
+    test "a new provider requires its own token" do
       {environment, _token} = configured_environment_fixture()
 
       {:error, changeset} =

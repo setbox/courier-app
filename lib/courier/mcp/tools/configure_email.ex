@@ -1,6 +1,6 @@
 defmodule Courier.MCP.Tools.ConfigureEmail do
   @moduledoc """
-  Configura o e-mail de um ambiente no Sandbox do Courier: o Courier guarda o e-mail e não envia a ninguém (para local, dev, stage). Só o Sandbox, que não tem segredo; Postmark e Brevo, que têm chave, ficam no painel. Pede confirmação à pessoa, com o motivo. Sem formulário, pergunte o motivo e se ela confirma, e chame com `reason` e `confirm: true`.
+  Configura o e-mail de um ambiente no Sandbox do Courier: o Courier guarda o e-mail e não envia a ninguém (para local, dev, stage). O ambiente passa a usar o Sandbox; a configuração de outro provider fica guardada e volta a valer pelo painel. Só o Sandbox, que não tem segredo; Postmark e Brevo, que têm chave, ficam no painel. Pede confirmação à pessoa, com o motivo. Sem formulário, pergunte o motivo e se ela confirma, e chame com `reason` e `confirm: true`.
   """
 
   use Anubis.Server.Component, type: :tool, annotations: %{"destructiveHint" => true}
@@ -33,14 +33,11 @@ defmodule Courier.MCP.Tools.ConfigureEmail do
               "CONFIGURAR #{Data.environment_label(env)} no Sandbox do Courier, remetente #{from_email}",
             run: fn ->
               env
-              |> Apps.save_email_config(
-                %{
-                  "provider" => "sandbox",
-                  "from_email" => from_email,
-                  "from_name" => MCP.arg(params, :from_name)
-                },
-                ""
-              )
+              |> use_sandbox(%{
+                "provider" => "sandbox",
+                "from_email" => from_email,
+                "from_name" => MCP.arg(params, :from_name)
+              })
               |> MCP.ok(
                 &%{
                   provider: &1.provider,
@@ -52,5 +49,10 @@ defmodule Courier.MCP.Tools.ConfigureEmail do
           })
       end
     end)
+  end
+
+  defp use_sandbox(env, attrs) do
+    with {:ok, _config} <- Apps.save_email_config(env, attrs, ""),
+         do: Apps.activate_email_provider(env, :sandbox)
   end
 end

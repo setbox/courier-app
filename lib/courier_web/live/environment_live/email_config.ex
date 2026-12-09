@@ -5,22 +5,34 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
   alias Courier.Core.Apps.ChannelConfig
 
   @impl true
-  def mount(%{"app_id" => app_id, "id" => id}, _session, socket) do
+  def mount(%{"app_id" => app_id, "id" => id} = params, _session, socket) do
     environment = Apps.get_environment!(app_id, id)
-    config = Apps.email_config(environment) || %ChannelConfig{}
+    active = Apps.email_config(environment)
+    provider = provider(params["provider"]) || (active && active.provider) || :postmark
+    config = Apps.email_config_for_edit(environment, provider)
 
     {:ok,
      socket
      |> assign(:page_title, "E-mail · #{environment.name}")
      |> assign(:environment, environment)
+     |> assign(:active, active)
      |> assign(:config, config)
      |> assign_form(Apps.change_email_config(config))}
   end
 
   @impl true
   def handle_event("validate", %{"channel_config" => params}, socket) do
-    changeset = Apps.change_email_config(socket.assigns.config, params)
-    {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
+    provider = provider(params["provider"]) || socket.assigns.provider
+
+    if provider == socket.assigns.provider do
+      changeset = Apps.change_email_config(socket.assigns.config, params)
+      {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
+    else
+      config = Apps.email_config_for_edit(socket.assigns.environment, provider)
+
+      {:noreply,
+       socket |> assign(:config, config) |> assign_form(Apps.change_email_config(config))}
+    end
   end
 
   def handle_event("save", %{"channel_config" => params}, socket) do
@@ -31,13 +43,16 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
       {:ok, config} ->
         {:noreply,
          socket
-         |> put_flash(flash_kind(config), saved_message(config))
+         |> put_flash(flash_kind(config), saved_message(config, socket.assigns.active))
          |> push_navigate(to: ~p"/apps/#{environment.app}/environments/#{environment}")}
 
       {:error, changeset} ->
         {:noreply, assign_form(socket, changeset)}
     end
   end
+
+  defp provider(value),
+    do: Enum.find(ChannelConfig.providers(), &(Atom.to_string(&1) == value))
 
   defp inbound_url(environment, "brevo"), do: url(~p"/webhooks/brevo/#{environment}")
   defp inbound_url(environment, _provider), do: url(~p"/webhooks/postmark/#{environment}")
@@ -54,6 +69,12 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
 
   defp flash_kind(config) do
     if ChannelConfig.webhook_error(config), do: :warning, else: :info
+  end
+
+  defp saved_message(%{active: true} = config, _active), do: saved_message(config)
+
+  defp saved_message(config, active) do
+    "#{saved_message(config)} O ambiente continua enviando pelo #{ChannelConfig.provider_label(active.provider)}."
   end
 
   defp saved_message(config) do
@@ -85,7 +106,9 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
 
       <.header>
         E-mail
-        <:subtitle>Provider, credencial, remetente padrão e, no Postmark, rastreio.</:subtitle>
+        <:subtitle>
+          Cada provider guarda a própria credencial e remetente. Salvar não muda qual está em uso.
+        </:subtitle>
       </.header>
 
       <.card class="p-4">
@@ -116,7 +139,7 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
             value=""
             autocomplete="new-password"
             placeholder={
-              @config.server_token_hint && @config.provider == @provider &&
+              @config.server_token_hint &&
                 "••••#{@config.server_token_hint} (deixe vazio para manter)"
             }
           />

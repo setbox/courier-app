@@ -180,8 +180,9 @@ defmodule Courier.Core.Emails do
     end)
   end
 
-  defp default_stream(%ChannelConfig{provider: :postmark}, :marketing), do: "broadcast"
-  defp default_stream(%ChannelConfig{message_stream: stream}, _category), do: stream
+  def default_stream(%ChannelConfig{provider: :postmark}, :marketing), do: "broadcast"
+  def default_stream(%ChannelConfig{provider: :postmark, message_stream: stream}, _), do: stream
+  def default_stream(_config, _category), do: nil
 
   defp default_from(%ChannelConfig{from_name: name, from_email: email}) when name in [nil, ""],
     do: email

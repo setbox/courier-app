@@ -54,6 +54,25 @@ defmodule CourierWeb.BrevoWebhookControllerTest do
     assert [%{status: :delivered}] = Emails.get_email!(email.id).recipients
   end
 
+  test "keeps receiving events after the environment switches provider", %{
+    conn: conn,
+    environment: environment,
+    config: config,
+    email: email
+  } do
+    attrs = %{"provider" => "postmark", "server_token" => "pm-1"}
+    {:ok, _} = Apps.save_email_config(environment, attrs, "u")
+    {:ok, _} = Apps.activate_email_provider(environment, :postmark)
+
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{config.inbound_password}")
+      |> post(~p"/webhooks/brevo/#{environment.id}", event())
+
+    assert json_response(conn, 200) == %{"received" => true}
+    assert [%{status: :delivered}] = Emails.get_email!(email.id).recipients
+  end
+
   test "refuses a missing or wrong password", %{conn: conn, environment: environment} do
     assert conn |> post(~p"/webhooks/brevo/#{environment.id}", event()) |> json_response(401)
 

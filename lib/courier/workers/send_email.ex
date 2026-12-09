@@ -86,8 +86,11 @@ defmodule Courier.Workers.SendEmail do
   defp send_to_provider(%ChannelConfig{provider: :brevo} = config, email, body, unsubscribe_url),
     do: Brevo.send_email(config.server_token, brevo_payload(email, body, unsubscribe_url))
 
-  defp send_to_provider(%ChannelConfig{} = config, email, body, unsubscribe_url),
-    do: Postmark.send_email(config.server_token, payload(email, body, unsubscribe_url))
+  defp send_to_provider(%ChannelConfig{} = config, email, body, unsubscribe_url) do
+    stream = email.message_stream || Emails.default_stream(config, email.category)
+    email = %{email | message_stream: stream}
+    Postmark.send_email(config.server_token, payload(email, body, unsubscribe_url))
+  end
 
   defp unsubscribe_headers(nil), do: nil
 
