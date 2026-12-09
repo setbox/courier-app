@@ -97,7 +97,9 @@ defmodule CourierWeb.TemplateLive.Form do
       <.header>
         {@page_title}
         <:subtitle>
-          Liquid: <code>{"{{ variavel }}"}</code>, <code>{"{% for item in lista %}"}</code>, <code>{"{% if flag %}"}</code>, <code>{"{% render 'partial', x: y %}"}</code>. Filtros extras: <code>brl</code>, <code>data_br</code>, <code>data_extenso</code>, <code>plural</code>.
+          Liquid: <code>{"{{ variavel }}"}</code>, <code>{"{% for item in lista %}"}</code>, <code>{"{% if flag %}"}</code>, <code>{"{% render 'partial', x: y %}"}</code>. Filtros extras: <code>brl</code>, <code>data_br</code>, <code>data_extenso</code>, <code>plural</code>; com valor vazio,
+          <code>brl</code>
+          e as datas mostram "-".
         </:subtitle>
       </.header>
 

@@ -178,7 +178,8 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   viraria execução de código no servidor. Liquid dá laço (`for`, `forloop`), condição (`if`, `case`) e
   filtros, sem acesso a nada além das variáveis. Modo estrito: variável ou filtro desconhecido é erro
   (`template_render_error`), não texto vazio. Filtros extras: `brl` (centavos), `data_br`,
-  `data_extenso` e `plural`.
+  `data_extenso` e `plural`. Valor nulo ou vazio em `brl`, `data_br` e `data_extenso` vira "-"
+  (2026-12-09), como o PJ Park fazia; valor de tipo errado continua erro.
 - **Escape no HTML pelas variáveis.** O Solid não escapa a saída; o Courier escapa os textos das
   variáveis antes de renderizar o HTML. O texto usa as variáveis cruas.
 - **Mensagem, layout e partial, por aplicação.** A mensagem aponta um layout, que a envolve por

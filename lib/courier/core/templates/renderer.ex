@@ -71,6 +71,9 @@ defmodule Courier.Core.Templates.Renderer do
   defp escape(%{} = value), do: Map.new(value, fn {key, item} -> {key, escape(item)} end)
   defp escape(value), do: value
 
+  defp filter(name, [value]) when name in ~w(brl data_br data_extenso) and value in [nil, ""],
+    do: {:ok, "-"}
+
   defp filter("brl", [cents]) when is_integer(cents), do: {:ok, brl(cents)}
 
   defp filter("data_br", [value]) when is_binary(value) do

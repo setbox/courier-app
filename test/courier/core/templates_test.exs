@@ -91,6 +91,19 @@ defmodule Courier.Core.TemplatesTest do
     assert rendered.text_body =~ "<script>x</script>"
   end
 
+  test "an empty value or date shows a dash, an invalid one is a render error", %{app: app} do
+    empty = variables(%{"pendencias" => [%{"titulo" => "DAS", "valor" => nil, "prazo" => nil}]})
+
+    assert {:ok, _template, rendered} = Templates.render(app.id, "pendency_digest", empty)
+    assert rendered.html_body =~ "DAS (-, -)"
+
+    invalid =
+      variables(%{"pendencias" => [%{"titulo" => "DAS", "valor" => "10", "prazo" => nil}]})
+
+    assert {:error, {:template_render_error, _message}} =
+             Templates.render(app.id, "pendency_digest", invalid)
+  end
+
   test "a missing variable is a render error", %{app: app} do
     assert {:error, {:template_render_error, message}} =
              Templates.render(app.id, "pendency_digest", Map.delete(variables(), "url"))
