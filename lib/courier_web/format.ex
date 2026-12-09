@@ -9,6 +9,28 @@ defmodule CourierWeb.Format do
     |> Calendar.strftime("%d/%m/%Y %H:%M:%S")
   end
 
+  def parse_local(value, edge \\ :start)
+
+  def parse_local(value, edge) when is_binary(value) do
+    value = if String.length(value) == 16, do: value <> ":00", else: value
+
+    case NaiveDateTime.from_iso8601(value) do
+      {:ok, naive} ->
+        naive
+        |> DateTime.from_naive!("Etc/UTC")
+        |> DateTime.add(-@offset_seconds, :second)
+        |> minute_edge(edge)
+
+      {:error, _reason} ->
+        nil
+    end
+  end
+
+  def parse_local(_value, _edge), do: nil
+
+  defp minute_edge(datetime, :start), do: datetime
+  defp minute_edge(datetime, :end), do: %{datetime | second: 59, microsecond: {999_999, 6}}
+
   def number(value) when is_integer(value) do
     value
     |> Integer.to_string()

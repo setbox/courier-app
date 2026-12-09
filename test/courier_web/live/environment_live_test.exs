@@ -23,14 +23,14 @@ defmodule CourierWeb.EnvironmentLiveTest do
 
   test "generates the token and shows it once", %{conn: conn, environment: environment} do
     {:ok, lv, _html} = live(conn, env_path(environment))
-    lv |> element("#tab-app") |> render_click()
-    assert_patch(lv, env_path(environment, "?aba=aplicacao"))
+    lv |> element("#tab-settings") |> render_click()
+    assert_patch(lv, env_path(environment, "?aba=configuracoes"))
 
     html = lv |> element("#regenerate-token") |> render_click()
     [token] = Regex.run(~r/cl_[A-Za-z0-9_-]{40,}/, html)
     assert Apps.get_environment_by_client_token(token).id == environment.id
 
-    {:ok, _lv, html} = live(conn, env_path(environment, "?aba=aplicacao"))
+    {:ok, _lv, html} = live(conn, env_path(environment, "?aba=configuracoes"))
     refute html =~ token
     assert html =~ "cl_…#{String.slice(token, -4, 4)}"
   end
@@ -86,7 +86,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
       |> follow_redirect(conn, env_path(environment))
 
     assert html =~ "Configuração salva."
-    assert has_element?(lv, "#provider-sandbox", "Em uso")
+    assert has_element?(lv, "#provider-sandbox", "Padrão")
 
     {:ok, lv, _html} = live(conn, env_path(environment, "/email?provider=sandbox"))
     refute has_element?(lv, "#register-inbound")
@@ -107,7 +107,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
       |> follow_redirect(conn, env_path(environment))
 
     assert html =~ "Configuração salva e webhook cadastrado no Brevo."
-    assert has_element?(lv, "#provider-brevo", "Em uso")
+    assert has_element?(lv, "#provider-brevo", "Padrão")
     assert has_element?(lv, "#provider-postmark", "Não configurado")
 
     {:ok, _lv, html} = live(conn, env_path(environment, "/email"))
@@ -118,7 +118,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
     {environment, _token} = brevo_environment_fixture()
     {:ok, lv, _html} = live(conn, env_path(environment))
 
-    assert has_element?(lv, "#provider-brevo", "Em uso")
+    assert has_element?(lv, "#provider-brevo", "Padrão")
     refute has_element?(lv, "#use-brevo")
 
     {:ok, lv, _html} = live(conn, env_path(environment, "/email?provider=postmark"))
@@ -133,8 +133,8 @@ defmodule CourierWeb.EnvironmentLiveTest do
 
     html = lv |> element("#use-postmark") |> render_click()
     assert html =~ "O ambiente agora envia pelo Postmark."
-    assert has_element?(lv, "#provider-postmark", "Em uso")
-    assert has_element?(lv, "#use-brevo")
+    assert has_element?(lv, "#provider-postmark", "Padrão")
+    assert has_element?(lv, "#use-brevo", "Definir como padrão")
     assert Apps.email_config(environment).provider == :postmark
   end
 
@@ -188,7 +188,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
       lv
       |> form("#webhook_form", environment: %{webhook_url: "https://app.test/other"})
       |> render_submit()
-      |> follow_redirect(conn, env_path(environment, "?aba=aplicacao"))
+      |> follow_redirect(conn, env_path(environment, "?aba=configuracoes"))
 
     assert html =~ "https://app.test/other"
     refute html =~ "whsec_"

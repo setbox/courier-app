@@ -24,6 +24,8 @@ defmodule CourierWeb.DashboardLiveTest do
     assert has_element?(lv, "#chart-problems")
     assert has_element?(lv, "#chart-providers")
     assert html =~ "Últimos 30 dias, por dia"
+    assert has_element?(lv, ~s{button[phx-value-key="postmark"]})
+    refute has_element?(lv, ~s{button[phx-value-key="brevo"]})
   end
 
   test "switches the period and filters by category", %{conn: conn} do
@@ -42,6 +44,13 @@ defmodule CourierWeb.DashboardLiveTest do
     |> render_change()
 
     assert_patch(lv, ~p"/?#{[period: "12m"]}")
+
+    lv |> form("#dashboard_filters", filters: %{category: [""]}) |> render_change()
+    assert_patch(lv, ~p"/?#{[category: "none", period: "12m"]}")
+    refute has_element?(lv, "#dashboard_filters input[checked]")
+
+    lv |> element("a", "30 dias") |> render_click()
+    refute has_element?(lv, "#dashboard_filters input[checked]")
   end
 
   test "picks the app first, then its environment, and leaves the sandbox out", %{
@@ -72,6 +81,24 @@ defmodule CourierWeb.DashboardLiveTest do
       lv,
       ~p"/?#{[app_id: environment.app_id, environment_id: environment.id, period: "30d"]}"
     )
+  end
+
+  test "links each day of the charts to its emails", %{conn: conn, environment: environment} do
+    today = Courier.Core.Stats.today()
+    {:ok, lv, _html} = live(conn, ~p"/?#{[app_id: environment.app_id]}")
+
+    assert lv
+           |> element("#chart-volume a", Calendar.strftime(today, "%d/%m/%Y"))
+           |> render() =~ ~r/Enviados:\s*<strong[^>]*>1</
+
+    path =
+      ~p"/emails?#{%{"app_id" => environment.app_id, "from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59"}}"
+
+    lv
+    |> element("#chart-volume a", Calendar.strftime(today, "%d/%m/%Y"))
+    |> render_click()
+
+    assert_redirect(lv, path)
   end
 
   test "hides a series from the legend", %{conn: conn} do

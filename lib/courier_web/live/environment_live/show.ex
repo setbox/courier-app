@@ -25,7 +25,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
   def handle_params(params, _uri, socket),
     do: {:noreply, assign(socket, :tab, tab(params["aba"]))}
 
-  defp tab("aplicacao"), do: :app
+  defp tab("configuracoes"), do: :settings
   defp tab("destinatarios"), do: :recipients
   defp tab(_), do: :providers
 
@@ -121,11 +121,11 @@ defmodule CourierWeb.EnvironmentLive.Show do
           Providers
         </:item>
         <:item
-          id="tab-app"
-          patch={~p"/apps/#{@environment.app}/environments/#{@environment}?aba=aplicacao"}
-          active={@tab == :app}
+          id="tab-settings"
+          patch={~p"/apps/#{@environment.app}/environments/#{@environment}?aba=configuracoes"}
+          active={@tab == :settings}
         >
-          Aplicação
+          Configurações
         </:item>
         <:item
           id="tab-recipients"
@@ -139,7 +139,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
       <p :if={@tab == :providers} class="text-sm text-neutral">
         {if @configs == [],
           do: "Configure um provider para este ambiente poder enviar.",
-          else: "Os e-mails saem pelo provider em uso. Os outros ficam guardados para trocar."}
+          else: "Os e-mails saem pelo provider padrão. Os outros ficam guardados para trocar."}
       </p>
 
       <.card :if={@tab == :providers} id="providers">
@@ -151,7 +151,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
           <div class="min-w-0 flex-[1_1_280px] space-y-1">
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="font-semibold">{ChannelConfig.provider_label(provider)}</h2>
-              <.pilula :if={config && config.active} estado={:ok}>Em uso</.pilula>
+              <.pilula :if={config && config.active} estado={:ok}>Padrão</.pilula>
               <.pilula :if={config && ChannelConfig.webhook_error(config)} estado={:erro}>
                 Webhook com erro
               </.pilula>
@@ -170,9 +170,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
               phx-value-provider={provider}
               data-confirm={use_confirm(provider)}
             >
-              {if provider == :sandbox,
-                do: "Usar o Sandbox",
-                else: "Enviar pelo #{ChannelConfig.provider_label(provider)}"}
+              Definir como padrão
             </.button>
             <.button id={"edit-#{provider}"} navigate={email_path(@environment, provider)}>
               {if config, do: "Editar", else: "Configurar"}
@@ -181,7 +179,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
         </div>
       </.card>
 
-      <.card_section :if={@tab == :app} title="Token de envio">
+      <.card_section :if={@tab == :settings} title="Token de envio">
         <:subtitle>
           Vai no header <code>Api-Key</code>. Regenerar invalida o token anterior na hora.
         </:subtitle>
@@ -217,7 +215,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
         </div>
       </.card_section>
 
-      <.card_section :if={@tab == :app} title="Webhook para a aplicação">
+      <.card_section :if={@tab == :settings} title="Webhook para a aplicação">
         <:subtitle>
           O Courier avisa cada evento por POST na URL, assinado no header <code>Courier-Signature</code>.
         </:subtitle>

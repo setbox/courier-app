@@ -42,3 +42,11 @@
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle__sol, .theme-toggle__lua { transition: none; }
 }
+
+.chart-band:hover {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--color-base-content) 16%, transparent) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}

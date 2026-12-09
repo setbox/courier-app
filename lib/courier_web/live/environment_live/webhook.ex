@@ -27,7 +27,7 @@ defmodule CourierWeb.EnvironmentLive.Webhook do
          socket
          |> put_flash(kind, message)
          |> push_navigate(
-           to: ~p"/apps/#{environment.app}/environments/#{environment}?aba=aplicacao"
+           to: ~p"/apps/#{environment.app}/environments/#{environment}?aba=configuracoes"
          )}
 
       {:ok, updated, secret} ->
@@ -77,7 +77,9 @@ defmodule CourierWeb.EnvironmentLive.Webhook do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
-      <.back_link navigate={~p"/apps/#{@environment.app}/environments/#{@environment}?aba=aplicacao"}>
+      <.back_link navigate={
+        ~p"/apps/#{@environment.app}/environments/#{@environment}?aba=configuracoes"
+      }>
         {@environment.app.name} / {@environment.name}
       </.back_link>
 
@@ -101,7 +103,7 @@ defmodule CourierWeb.EnvironmentLive.Webhook do
         <.acoes>
           <.button
             variant="primary"
-            navigate={~p"/apps/#{@environment.app}/environments/#{@environment}?aba=aplicacao"}
+            navigate={~p"/apps/#{@environment.app}/environments/#{@environment}?aba=configuracoes"}
           >
             Já copiei
           </.button>
@@ -148,7 +150,7 @@ defmodule CourierWeb.EnvironmentLive.Webhook do
           </fieldset>
           <.acoes class="col-span-full mt-2">
             <.button navigate={
-              ~p"/apps/#{@environment.app}/environments/#{@environment}?aba=aplicacao"
+              ~p"/apps/#{@environment.app}/environments/#{@environment}?aba=configuracoes"
             }>
               Cancelar
             </.button>

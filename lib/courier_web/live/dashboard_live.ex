@@ -78,12 +78,15 @@ defmodule CourierWeb.DashboardLive do
      |> assign(:app_environments, environments)
      |> assign(:categories, categories)
      |> assign(:series, series)
-     |> assign(:labels, Enum.map(series.buckets, &label(&1, series.bucket)))}
+     |> assign(:labels, Enum.map(series.buckets, &label(&1, series.bucket)))
+     |> assign(:links, Enum.map(series.buckets, &link_to_emails(&1, series.bucket, params)))}
   end
 
   defp app_environment_ids(socket, app_id) do
     for env <- socket.assigns.all_environments, env.app_id == app_id, do: env.id
   end
+
+  defp categories("none"), do: []
 
   defp categories(values) do
     picked = for {code, category, _label} <- @categories, code in List.wrap(values), do: category
@@ -102,7 +105,13 @@ defmodule CourierWeb.DashboardLive do
         else: filters
 
     category = Enum.reject(List.wrap(filters["category"]), &(&1 == ""))
-    category = if length(category) == length(@categories), do: [], else: category
+
+    category =
+      cond do
+        category == [] -> "none"
+        length(category) == length(@categories) -> []
+        true -> category
+      end
 
     params =
       filters
@@ -132,6 +141,23 @@ defmodule CourierWeb.DashboardLive do
   defp label(date, :day), do: Calendar.strftime(date, "%d/%m")
   defp label(date, :month), do: Enum.at(@months, date.month - 1)
 
+  defp link_to_emails(date, bucket, params),
+    do: %{title: full_label(date, bucket), to: emails_path(date, bucket, params)}
+
+  defp full_label(date, :day), do: Calendar.strftime(date, "%d/%m/%Y")
+  defp full_label(date, :month), do: "#{label(date, :month)}/#{date.year}"
+
+  defp emails_path(date, bucket, params) do
+    last = if bucket == :month, do: Date.end_of_month(date), else: date
+
+    query =
+      params
+      |> Map.take(["app_id", "environment_id"])
+      |> Map.merge(%{"from_date" => "#{date}T00:00", "to_date" => "#{last}T23:59"})
+
+    ~p"/emails?#{query}"
+  end
+
   defp with_values(definitions, points) do
     Enum.map(
       definitions,
@@ -139,15 +165,17 @@ defmodule CourierWeb.DashboardLive do
     )
   end
 
-  defp provider_series(by_provider, bucket_count) do
-    Enum.map(ChannelConfig.providers() -- [:sandbox], fn provider ->
+  defp provider_series(by_provider) do
+    for provider <- ChannelConfig.providers() -- [:sandbox],
+        values = Map.get(by_provider, provider, []),
+        Enum.sum(values) > 0 do
       %{
         key: provider,
         label: ChannelConfig.provider_label(provider),
         class: Map.fetch!(@provider_classes, provider),
-        values: Map.get(by_provider, provider, List.duplicate(0, bucket_count))
+        values: values
       }
-    end)
+    end
   end
 
   defp kpis(totals) do
@@ -181,7 +209,7 @@ defmodule CourierWeb.DashboardLive do
       |> assign(:periods, @periods)
       |> assign(:volume, with_values(@volume, assigns.series.points))
       |> assign(:problems, with_values(@problems, assigns.series.points))
-      |> assign(:providers, provider_series(assigns.series.by_provider, length(assigns.labels)))
+      |> assign(:providers, provider_series(assigns.series.by_provider))
       |> assign(:kpis, kpis(assigns.series.totals))
 
     ~H"""
@@ -268,6 +296,7 @@ defmodule CourierWeb.DashboardLive do
           id="chart-volume"
           label="Gráfico de linha: enviados e entregues no período"
           labels={@labels}
+          links={@links}
           series={@volume}
           hidden={@hidden}
         />
@@ -287,6 +316,7 @@ defmodule CourierWeb.DashboardLive do
           id="chart-problems"
           label="Gráfico de linha: com erro, não encontrado, devolvidos e spam no período"
           labels={@labels}
+          links={@links}
           series={@problems}
           hidden={@hidden}
           height={220}
@@ -311,6 +341,7 @@ defmodule CourierWeb.DashboardLive do
           id="chart-providers"
           label="Gráfico de linha: enviados por provider no período"
           labels={@labels}
+          links={@links}
           series={@providers}
           hidden={@hidden}
           height={220}
