@@ -148,7 +148,10 @@ defmodule CourierWeb.PanelComponents do
 
   def abas(assigns) do
     ~H"""
-    <nav aria-label={@label} class="flex gap-1 overflow-x-auto border-b border-base-300">
+    <nav
+      aria-label={@label}
+      class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-base-300"
+    >
       <.link
         :for={item <- @item}
         id={item[:id]}
