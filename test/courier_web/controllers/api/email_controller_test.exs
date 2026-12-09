@@ -3,6 +3,7 @@ defmodule CourierWeb.Api.EmailControllerTest do
 
   import Courier.MessagingFixtures
 
+  alias Courier.Core.Emails
   alias Courier.Core.StorageStub
 
   setup %{conn: conn} do
@@ -92,6 +93,95 @@ defmodule CourierWeb.Api.EmailControllerTest do
       StorageStub.fail_next_puts()
       conn = post(conn, ~p"/api/v1/emails", email_params())
       assert %{"error" => %{"code" => "storage_unavailable"}} = json_response(conn, 503)
+    end
+  end
+
+  describe "POST /api/v1/emails with a template" do
+    setup %{environment: environment} do
+      template =
+        template_fixture(environment.app, %{
+          "code" => "pendency_digest",
+          "subject" => "{{ itens | size }} pendências",
+          "html" => "<ul>{% for i in itens %}<li>{{ i }}</li>{% endfor %}</ul>",
+          "text" => "{% for i in itens %}- {{ i }}\n{% endfor %}"
+        })
+
+      %{template: template}
+    end
+
+    defp template_params(attrs \\ %{}) do
+      Map.merge(
+        %{
+          "category" => "transactional",
+          "to" => ["ana@exemplo.com.br"],
+          "template" => "pendency_digest",
+          "variables" => %{"itens" => ["DAS", "<b>Alvará</b>"]}
+        },
+        attrs
+      )
+    end
+
+    test "renders the template and stores the version used", %{conn: conn, template: template} do
+      conn = post(conn, ~p"/api/v1/emails", template_params())
+
+      assert %{"id" => id} = json_response(conn, 202)
+      email = Emails.get_email!(id)
+
+      assert email.subject == "2 pendências"
+      assert email.template_id == template.id
+      assert email.template_version == 1
+
+      assert {:ok, body} = Emails.fetch_body(email)
+      assert body.html_body == "<ul><li>DAS</li><li>&lt;b&gt;Alvará&lt;/b&gt;</li></ul>"
+      assert body.text_body == "- DAS\n- <b>Alvará</b>\n"
+    end
+
+    test "answers 422 for an unknown template", %{conn: conn} do
+      conn = post(conn, ~p"/api/v1/emails", template_params(%{"template" => "nao_existe"}))
+
+      assert %{
+               "error" => %{
+                 "code" => "unknown_template",
+                 "details" => %{"template" => "nao_existe"}
+               }
+             } =
+               json_response(conn, 422)
+    end
+
+    test "answers 422 when the variables do not render", %{conn: conn} do
+      conn = post(conn, ~p"/api/v1/emails", template_params(%{"variables" => %{}}))
+
+      assert %{
+               "error" => %{
+                 "code" => "template_render_error",
+                 "details" => %{"message" => message}
+               }
+             } =
+               json_response(conn, 422)
+
+      assert message =~ "itens"
+    end
+
+    test "does not mix template with subject or bodies", %{conn: conn} do
+      conn =
+        post(
+          conn,
+          ~p"/api/v1/emails",
+          template_params(%{"subject" => "Oi", "html_body" => "<p>Oi</p>"})
+        )
+
+      assert %{"error" => %{"code" => "invalid_request", "details" => details}} =
+               json_response(conn, 422)
+
+      assert details["subject"] == ["comes from the template, do not send it"]
+      assert details["template"] == ["send template or html_body/text_body, not both"]
+    end
+
+    test "variables only go with a template", %{conn: conn} do
+      conn = post(conn, ~p"/api/v1/emails", email_params(%{"variables" => %{"a" => 1}}))
+
+      assert %{"error" => %{"details" => %{"variables" => ["only with template"]}}} =
+               json_response(conn, 422)
     end
   end
 

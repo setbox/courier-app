@@ -175,4 +175,52 @@ defmodule Courier.MCP.ToolsTest do
 
     assert message =~ "Evento inválido"
   end
+
+  test "templates: put in bulk with confirmation, list, get and preview", %{
+    frame: frame,
+    environment: environment
+  } do
+    templates = [
+      %{code: "base", kind: "layout", html: "<body>{{ content }}</body>", text: "{{ content }}"},
+      %{
+        code: "welcome",
+        layout: "base",
+        subject: "Oi {{ nome }}",
+        html: "<p>Oi {{ nome }}</p>",
+        sample_variables: ~s({"nome": "Ana"})
+      }
+    ]
+
+    params = %{app_id: environment.app_id, templates: templates}
+
+    assert {:error, _} = call(Tools.PutTemplates, params, frame)
+
+    assert {:ok, %{"status" => "ok", "templates" => [_, %{"id" => id}]}} =
+             call(
+               Tools.PutTemplates,
+               Map.merge(params, %{reason: "migração", confirm: true}),
+               frame
+             )
+
+    assert {:ok, %{"templates" => [_, _]}} =
+             call(Tools.ListTemplates, %{app_id: environment.app_id}, frame)
+
+    assert {:ok, %{"layout" => "base", "variaveis_de_exemplo" => %{"nome" => "Ana"}}} =
+             call(Tools.GetTemplate, %{template_id: id}, frame)
+
+    assert {:ok, %{"assunto" => "Oi Ana", "html" => "<body><p>Oi Ana</p></body>"}} =
+             call(Tools.PreviewTemplate, %{template_id: id}, frame)
+
+    assert {:ok, %{"assunto" => "Oi Bia"}} =
+             call(
+               Tools.PreviewTemplate,
+               %{template_id: id, variables: ~s({"nome": "Bia"})},
+               frame
+             )
+
+    assert {:error, message} =
+             call(Tools.PreviewTemplate, %{template_id: id, variables: "{}"}, frame)
+
+    assert message =~ "nome"
+  end
 end

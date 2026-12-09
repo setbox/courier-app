@@ -1,6 +1,7 @@
 defmodule Courier.MCP.Data do
   alias Courier.Core.Apps.{App, ChannelConfig, Environment}
   alias Courier.Core.Emails.{Email, Event, Recipient}
+  alias Courier.Core.Templates.Template
   alias Courier.Core.Webhooks.Delivery
 
   def app(%App{} = app) do
@@ -120,6 +121,36 @@ defmodule Courier.MCP.Data do
       motivo: f.reason
     }
   end
+
+  def template_row(%Template{} = template) do
+    %{
+      id: template.id,
+      aplicacao: app_ref(template.app),
+      codigo: template.code,
+      tipo: template.kind,
+      descricao: template.description,
+      versao: template.version,
+      atualizado_em: template.updated_at
+    }
+  end
+
+  def template(%Template{} = template) do
+    template
+    |> template_row()
+    |> Map.merge(%{
+      layout: layout_code(template.layout),
+      assunto: template.subject,
+      html: template.html,
+      texto: template.text,
+      variaveis_de_exemplo: template.sample_variables
+    })
+  end
+
+  defp app_ref(%App{} = app), do: %{id: app.id, nome: app.name}
+  defp app_ref(_app), do: nil
+
+  defp layout_code(%Template{code: code}), do: code
+  defp layout_code(_layout), do: nil
 
   def environment_label(%Environment{app: %App{name: app}, name: name}), do: "#{app} / #{name}"
   def environment_label(_env), do: nil

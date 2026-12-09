@@ -79,6 +79,15 @@ defmodule CourierWeb.EmailLive.Show do
                 <dt class="font-semibold text-neutral">Responder para</dt>
                 <dd>{@email.reply_to}</dd>
               <% end %>
+              <%= if @email.template do %>
+                <dt class="font-semibold text-neutral">Template</dt>
+                <dd>
+                  <.link navigate={~p"/templates/#{@email.template}"} class="link">
+                    <code>{@email.template.code}</code>
+                  </.link>
+                  <span class="tabular text-neutral">v{@email.template_version}</span>
+                </dd>
+              <% end %>
               <dt class="font-semibold text-neutral">Categoria</dt>
               <dd>{Format.category(@email.category)}</dd>
               <%= if @email.provider do %>

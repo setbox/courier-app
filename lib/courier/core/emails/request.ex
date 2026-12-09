@@ -7,6 +7,7 @@ defmodule Courier.Core.Emails.Request do
   @max_recipients 50
   @max_metadata_keys 50
   @max_metadata_bytes 8_192
+  @max_variables_bytes 262_144
 
   @primary_key false
   embedded_schema do
@@ -19,6 +20,8 @@ defmodule Courier.Core.Emails.Request do
     field :subject, :string
     field :html_body, :string
     field :text_body, :string
+    field :template, :string
+    field :variables, :map, default: %{}
     field :tag, :string
     field :message_stream, :string
     field :metadata, :map, default: %{}
@@ -36,6 +39,8 @@ defmodule Courier.Core.Emails.Request do
     :subject,
     :html_body,
     :text_body,
+    :template,
+    :variables,
     :tag,
     :message_stream,
     :metadata,
@@ -50,7 +55,7 @@ defmodule Courier.Core.Emails.Request do
     |> update_change(:cc, &normalize_list/1)
     |> update_change(:bcc, &normalize_list/1)
     |> validate_required([:category], message: "is required: transactional or marketing")
-    |> validate_required([:subject], message: "can't be blank")
+    |> validate_subject()
     |> validate_length(:subject, min: 1, max: 2000)
     |> validate_length(:to, min: 1, message: "must have at least one recipient")
     |> validate_addresses(:to)
@@ -59,6 +64,7 @@ defmodule Courier.Core.Emails.Request do
     |> validate_recipient_count()
     |> validate_marketing_recipients()
     |> validate_body()
+    |> validate_variables()
     |> validate_named_address(:from)
     |> validate_named_address(:reply_to)
     |> validate_length(:tag, max: 1000)
@@ -120,16 +126,56 @@ defmodule Courier.Core.Emails.Request do
     end
   end
 
+  defp validate_subject(changeset) do
+    cond do
+      not template?(changeset) ->
+        validate_required(changeset, [:subject], message: "can't be blank")
+
+      blank?(get_field(changeset, :subject)) ->
+        changeset
+
+      true ->
+        add_error(changeset, :subject, "comes from the template, do not send it")
+    end
+  end
+
   defp validate_body(changeset) do
     html = get_field(changeset, :html_body)
     text = get_field(changeset, :text_body)
 
-    if blank?(html) and blank?(text) do
-      add_error(changeset, :html_body, "html_body or text_body is required")
-    else
-      changeset
+    cond do
+      template?(changeset) and not (blank?(html) and blank?(text)) ->
+        add_error(changeset, :template, "send template or html_body/text_body, not both")
+
+      template?(changeset) ->
+        changeset
+
+      blank?(html) and blank?(text) ->
+        add_error(changeset, :html_body, "html_body, text_body or template is required")
+
+      true ->
+        changeset
     end
   end
+
+  defp validate_variables(changeset) do
+    changeset
+    |> validate_length(:template, max: 80)
+    |> validate_change(:variables, fn :variables, variables ->
+      cond do
+        not template?(changeset) and map_size(variables) > 0 ->
+          [variables: "only with template"]
+
+        byte_size(Jason.encode!(variables)) > @max_variables_bytes ->
+          [variables: "must be at most #{@max_variables_bytes} bytes"]
+
+        true ->
+          []
+      end
+    end)
+  end
+
+  defp template?(changeset), do: not blank?(get_field(changeset, :template))
 
   defp validate_named_address(changeset, field) do
     validate_change(changeset, field, fn ^field, value ->

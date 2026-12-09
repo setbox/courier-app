@@ -164,3 +164,26 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
 - **`configure_webhook` no MCP** cadastra URL e tipos e devolve o segredo `whsec_` uma vez, quando o
   ambiente ganha a primeira URL, no mesmo espírito de `generate_client_token`.
 
+## Templates (2026-12-09)
+
+- **O Courier guarda e renderiza os templates de e-mail.** A aplicação manda `template` (código) e
+  `variables`; o pedido com conteúdo pronto continua valendo para quem não usa template. Motivo: o PJ
+  Park tinha dezenas de e-mails montados no próprio código e passa a mandar só os dados.
+- **Liquid pelo Solid.** EEx ficou de fora porque executa código Elixir: template editado na tela
+  viraria execução de código no servidor. Liquid dá laço (`for`, `forloop`), condição (`if`, `case`) e
+  filtros, sem acesso a nada além das variáveis. Modo estrito: variável ou filtro desconhecido é erro
+  (`template_render_error`), não texto vazio. Filtros extras: `brl` (centavos), `data_br`,
+  `data_extenso` e `plural`.
+- **Escape no HTML pelas variáveis.** O Solid não escapa a saída; o Courier escapa os textos das
+  variáveis antes de renderizar o HTML. O texto usa as variáveis cruas.
+- **Mensagem, layout e partial, por aplicação.** A mensagem aponta um layout, que a envolve por
+  `{{ content }}`; partials entram por `{% render %}`. Código estável, único na aplicação.
+- **Renderização no pedido.** O resultado vai para o MinIO como o corpo pronto, então o worker não
+  muda e o erro de template volta na hora como `422`.
+- **Um template ativo, com histórico.** Cada mudança de assunto, HTML ou texto gera uma versão
+  imutável; o e-mail grava a versão usada. Sem publicação por ambiente: sandbox e produção da mesma
+  aplicação usam o mesmo template.
+- **O assunto é do template.** Pedido com `template` não aceita `subject` nem corpo.
+- **Tela e MCP.** Templates em Integração, com pré-visualização pelas variáveis de exemplo. No MCP,
+  `list_templates`, `get_template`, `preview_template` e `put_templates` (grava vários numa só
+  confirmação, para migrar uma aplicação inteira).

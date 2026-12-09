@@ -17,6 +17,9 @@ defmodule Courier.MCP.Server do
   component(Tools.ListProviders)
   component(Tools.ListUnsubscribes)
   component(Tools.SearchAudit)
+  component(Tools.ListTemplates)
+  component(Tools.GetTemplate)
+  component(Tools.PreviewTemplate)
   component(Tools.SendTestEmail)
   component(Tools.RedeliverWebhook)
   component(Tools.CreateApp)
@@ -26,6 +29,7 @@ defmodule Courier.MCP.Server do
   component(Tools.ConfigureEmail)
   component(Tools.GenerateClientToken)
   component(Tools.ConfigureWebhook)
+  component(Tools.PutTemplates)
 
   @impl true
   def init(_client_info, frame), do: {:ok, frame}

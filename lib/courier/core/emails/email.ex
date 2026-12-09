@@ -3,6 +3,7 @@ defmodule Courier.Core.Emails.Email do
 
   alias Courier.Core.Apps.Environment
   alias Courier.Core.Emails.{Event, Recipient}
+  alias Courier.Core.Templates.Template
 
   @statuses [:queued, :sent, :failed]
   @categories [:transactional, :marketing]
@@ -29,8 +30,10 @@ defmodule Courier.Core.Emails.Email do
     field :attempts, :integer, default: 0
     field :sent_at, :utc_datetime
     field :failed_at, :utc_datetime
+    field :template_version, :integer
 
     belongs_to :environment, Environment
+    belongs_to :template, Template
     has_many :recipients, Recipient, preload_order: [asc: :kind, asc: :address]
     has_many :events, Event, preload_order: [asc: :occurred_at, asc: :inserted_at]
 

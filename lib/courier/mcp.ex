@@ -165,6 +165,12 @@ defmodule Courier.MCP do
   def error_text({:recipient_unsubscribed, addresses}),
     do: "Destinatário descadastrado do marketing: #{Enum.join(addresses, ", ")}."
 
+  def error_text(:unknown_template),
+    do: "Não há template de mensagem com esse código na aplicação."
+
+  def error_text({:template_render_error, message}),
+    do: "O template não renderizou com essas variáveis: #{message}"
+
   def error_text(text) when is_binary(text), do: text
   def error_text(reason), do: "Não foi possível concluir: #{inspect(reason)}"
 

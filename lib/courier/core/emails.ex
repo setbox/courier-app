@@ -6,6 +6,7 @@ defmodule Courier.Core.Emails do
   alias Courier.Core.Apps.{ChannelConfig, Environment}
   alias Courier.Core.Emails.{Email, Event, Recipient, Request}
   alias Courier.Core.Storage
+  alias Courier.Core.Templates
   alias Courier.Core.Unsubscribes
   alias Courier.Core.Webhooks
   alias Courier.Repo
@@ -23,12 +24,13 @@ defmodule Courier.Core.Emails do
 
     with :ok <- ensure_ready(config),
          {:ok, request} <- validate(params),
+         {:ok, request, template} <- render_template(environment, request),
          :ok <- ensure_recipients_allowed(environment, request),
          :ok <- ensure_subscribed(environment, request) do
       if present?(idempotency_key) do
-        submit_idempotent(environment, config, request, idempotency_key)
+        submit_idempotent(environment, config, {request, template}, idempotency_key)
       else
-        create(environment, config, request, nil)
+        create(environment, config, {request, template}, nil)
       end
     end
   end
@@ -62,7 +64,21 @@ defmodule Courier.Core.Emails do
     |> Ecto.Changeset.apply_action(:insert)
   end
 
-  defp submit_idempotent(environment, config, request, key) do
+  defp render_template(_environment, %Request{template: nil} = request), do: {:ok, request, nil}
+
+  defp render_template(environment, %Request{template: code, variables: variables} = request) do
+    with {:ok, template, rendered} <- Templates.render(environment.app_id, code, variables) do
+      {:ok,
+       %{
+         request
+         | subject: rendered.subject,
+           html_body: rendered.html_body,
+           text_body: rendered.text_body
+       }, template}
+    end
+  end
+
+  defp submit_idempotent(environment, config, prepared, key) do
     Repo.transact(fn ->
       Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["#{environment.id}:#{key}"])
 
@@ -71,7 +87,7 @@ defmodule Courier.Core.Emails do
           {:ok, {email, :replayed}}
 
         nil ->
-          with {:ok, email} <- create(environment, config, request, key),
+          with {:ok, email} <- create(environment, config, prepared, key),
                do: {:ok, {email, :created}}
       end
     end)
@@ -95,7 +111,7 @@ defmodule Courier.Core.Emails do
     )
   end
 
-  defp create(environment, config, request, idempotency_key) do
+  defp create(environment, config, {request, template}, idempotency_key) do
     id = Ecto.UUID.generate()
     now = DateTime.utc_now()
     body_key = body_key(environment, id, now)
@@ -103,7 +119,8 @@ defmodule Courier.Core.Emails do
 
     case Storage.put(body_key, body, "application/json") do
       :ok ->
-        result = insert(environment, config, request, id, body_key, idempotency_key, now)
+        result =
+          insert(environment, config, {request, template}, id, body_key, idempotency_key, now)
 
         with {:error, _} <- result, do: Storage.delete(body_key)
 
@@ -118,7 +135,7 @@ defmodule Courier.Core.Emails do
     end
   end
 
-  defp insert(environment, config, request, id, body_key, idempotency_key, now) do
+  defp insert(environment, config, {request, template}, id, body_key, idempotency_key, now) do
     email = %Email{
       id: id,
       environment_id: environment.id,
@@ -136,6 +153,8 @@ defmodule Courier.Core.Emails do
       track_links:
         if(is_nil(request.track_links), do: config.track_links, else: request.track_links),
       body_key: body_key,
+      template_id: template && template.id,
+      template_version: template && template.version,
       inserted_at: now,
       updated_at: now
     }
@@ -202,7 +221,7 @@ defmodule Courier.Core.Emails do
   def get_email!(id) do
     Email
     |> Repo.get!(id)
-    |> Repo.preload([:recipients, events: [:recipient], environment: :app])
+    |> Repo.preload([:recipients, :template, events: [:recipient], environment: :app])
   end
 
   def list_events(%Email{id: email_id}) do

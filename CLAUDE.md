@@ -29,6 +29,9 @@ provider do ambiente. Hoje só e-mail, pelo Postmark, pelo Brevo ou pelo Sandbox
 teste: o Courier guarda o e-mail, mostra em E-mails e não envia). Eventos do Postmark e do Brevo chegam por webhook e são
 repassados à aplicação cliente por webhook assinado (HMAC). Retenção de 90 dias.
 
+O conteúdo vem pronto (`html_body`/`text_body`) ou de um **template** guardado no Courier (`template` +
+`variables`, Liquid pelo Solid, renderizado no pedido; contexto `Templates`, decidido em 2026-12-09).
+
 Vocabulário: **aplicação** (`App`, tabela `apps`; não `Application`, que é a aplicação OTP),
 **ambiente**, **configuração de canal**, **e-mail**, **destinatário**, **evento**, **entrega de
 webhook**. Ferramenta interna da Setbox: não há organização nem tenant.
@@ -39,7 +42,7 @@ Mesmas versões do `../../pjpark/pjpark-app`: Erlang 27.3.1, Elixir 1.18.3-otp-2
 LiveView 1.1, Ecto/Postgres com `binary_id`, Oban (painel em `/oban`, só autenticado), Req,
 Swoosh, Tailwind v4 + daisyUI, **sem gettext**: mensagens em português escritas direto no código.
 
-Contextos em `lib/courier/core/` (`Accounts`, `Apps`, `Emails`, `Webhooks`, `Storage`, `Stats`, `Unsubscribes`, `Audit`), conectores
+Contextos em `lib/courier/core/` (`Accounts`, `Apps`, `Emails`, `Templates`, `Webhooks`, `Storage`, `Stats`, `Unsubscribes`, `Audit`), conectores
 em `lib/courier/connectors/` (`Portal`, `Postmark`, `Brevo`), workers em `lib/courier/workers/`, API em
 `lib/courier_web/controllers/api/`. Segredos cifrados com `cloak_ecto` (`Courier.Vault`, chave em
 `CLOAK_KEY`). Nos testes, Postmark, Brevo, MinIO e o HTTP do webhook de saída são trocados por dublês em

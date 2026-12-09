@@ -43,6 +43,24 @@ defmodule CourierWeb.Api.EmailController do
           %{recipients: addresses}
         )
 
+      {:error, :unknown_template} ->
+        Error.send(
+          conn,
+          422,
+          "unknown_template",
+          "No message template with this code in the app",
+          %{template: params["template"]}
+        )
+
+      {:error, {:template_render_error, message}} ->
+        Error.send(
+          conn,
+          422,
+          "template_render_error",
+          "The template could not be rendered with these variables",
+          %{template: params["template"], message: message}
+        )
+
       {:error, :storage_unavailable} ->
         Error.send(conn, 503, "storage_unavailable", "Could not store the message, try again")
 

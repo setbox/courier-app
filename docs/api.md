@@ -26,6 +26,8 @@ estável; a mensagem pode mudar.
 | 422 | `provider_not_configured` | O ambiente não tem remetente ou, no Postmark e no Brevo, token do provider |
 | 422 | `recipient_not_allowed` | Algum destinatário está fora da whitelist ou na blacklist do ambiente; `details.recipients` lista os barrados. O pedido inteiro é recusado |
 | 422 | `recipient_unsubscribed` | E-mail de `marketing` para quem cancelou a inscrição neste ambiente; `details.recipients` lista os endereços |
+| 422 | `unknown_template` | Não há template de mensagem com o código de `template` na aplicação; `details.template` traz o código |
+| 422 | `template_render_error` | O template não renderizou com as `variables` (variável ausente, filtro desconhecido, partial inexistente); `details.message` diz o motivo |
 | 503 | `storage_unavailable` | O corpo não pôde ser gravado; tente de novo com a mesma `Idempotency-Key` |
 
 ## Enviar e-mail
@@ -36,9 +38,11 @@ estável; a mensagem pode mudar.
 |---|---|---|---|
 | `category` | `transactional` ou `marketing` | sim | Sem ela, `422` com `invalid_request`. No Postmark, `marketing` usa o stream `broadcast` quando o pedido não informa `message_stream` |
 | `to` | lista de e-mails (ou um texto) | sim | Endereço simples, sem nome |
-| `subject` | texto | sim | Até 2000 caracteres |
-| `html_body` | texto | um dos dois | |
-| `text_body` | texto | um dos dois | |
+| `subject` | texto | sim, sem `template` | Até 2000 caracteres. Com `template`, não mande: o assunto vem do template |
+| `html_body` | texto | um dos três | |
+| `text_body` | texto | um dos três | |
+| `template` | texto | um dos três | Código de um template de mensagem da aplicação. Exclui `subject`, `html_body` e `text_body` |
+| `variables` | objeto | só com `template` | Dados para o template, com listas e objetos aninhados. Até 256 KB |
 | `cc`, `bcc` | lista de e-mails | não | Máximo de 50 destinatários somando `to`, `cc` e `bcc` |
 | `from` | texto | não | `email@dominio` ou `Nome <email@dominio>`. Padrão: o da configuração. No Postmark, precisa estar verificado |
 | `reply_to` | texto | não | |
@@ -46,6 +50,26 @@ estável; a mensagem pode mudar.
 | `message_stream` | texto | não | Padrão: o da configuração (`outbound`) |
 | `metadata` | objeto | não | Até 50 chaves, valores simples, 8 KB. Volta nas consultas e nos webhooks |
 | `track_opens`, `track_links` | booleano | não | Padrão: o da configuração |
+
+### Por template
+
+Com `template`, o Courier renderiza na hora do pedido o assunto, o HTML e o texto do template (Liquid,
+com o layout e os partials da aplicação) e guarda o resultado como se tivesse vindo pronto. O e-mail
+grava o template e a versão usados. Toda variável citada no template precisa vir em `variables`
+(pode vir `null`); no HTML, os textos das variáveis entram escapados.
+
+```http
+POST /api/v1/emails
+Api-Key: cl_...
+
+{
+  "category": "transactional",
+  "to": ["ana@exemplo.com.br"],
+  "template": "pendency_digest",
+  "variables": {"nome": "Ana", "pendencias": [{"titulo": "DAS", "prazo": "2026-12-20"}]},
+  "metadata": {"kind": "pendency_digest"}
+}
+```
 
 Header opcional `Idempotency-Key`: a mesma chave no mesmo ambiente em 24 horas devolve o e-mail
 original, sem reenviar, com `Idempotent-Replayed: true`.

@@ -1,5 +1,5 @@
 defmodule Courier.MessagingFixtures do
-  alias Courier.Core.{Apps, Emails}
+  alias Courier.Core.{Apps, Emails, Templates}
 
   def app_fixture(attrs \\ %{}) do
     {:ok, app} =
@@ -88,5 +88,21 @@ defmodule Courier.MessagingFixtures do
   def email_fixture(environment, attrs \\ %{}) do
     {:ok, email, :created} = Emails.submit(environment, email_params(attrs))
     email
+  end
+
+  def template_fixture(app, attrs \\ %{}) do
+    {:ok, template} =
+      Templates.create_template(
+        app,
+        Enum.into(attrs, %{
+          "code" => "template_#{System.unique_integer([:positive])}",
+          "subject" => "Olá {{ nome }}",
+          "html" => "<p>Olá {{ nome }}</p>",
+          "text" => "Olá {{ nome }}",
+          "sample_variables" => %{"nome" => "Ana"}
+        })
+      )
+
+    template
   end
 end

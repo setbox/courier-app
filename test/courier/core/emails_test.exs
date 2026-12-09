@@ -65,7 +65,7 @@ defmodule Courier.Core.EmailsTest do
 
       assert errors.to == ["invalid address: not-an-email"]
       assert errors.subject
-      assert errors.html_body == ["html_body or text_body is required"]
+      assert errors.html_body == ["html_body, text_body or template is required"]
       assert errors.category == ["is required: transactional or marketing"]
     end
 

@@ -128,6 +128,7 @@ defmodule CourierWeb.Layouts do
         icon: "ti-plug-connected",
         itens: [
           %{key: :apps, label: "Aplicações", path: ~p"/apps", icon: "ti-apps"},
+          %{key: :templates, label: "Templates", path: ~p"/templates", icon: "ti-template"},
           %{key: :providers, label: "Providers", path: ~p"/providers", icon: "ti-server"}
         ]
       },
