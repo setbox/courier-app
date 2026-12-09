@@ -1,4 +1,4 @@
-/* Setbox · guia de estilos 2.0.0 · setbox-daisyui.css · fd0e8d27 */
+/* Setbox · guia de estilos 2.0.1 · setbox-daisyui.css · 83d783dc */
 /* Tema daisyUI da Setbox, no desenho do Planta, para aplicativos Phoenix com Tailwind 4 e daisyUI 5.
    Não copie daqui: copie dist/setbox-daisyui.css (gerado deste arquivo, com versão no cabeçalho) para assets/css/
    do app e, no app.css, troque os dois blocos de tema (light e dark) e as @font-face por:
@@ -311,4 +311,21 @@ h1, h2, h3, .font-display {
     var(--color-accent) 0 28px,
     transparent 28px 56px
   );
+}
+
+/* Tema do sistema: sem data-theme, o daisyUI já aplica o escuro por prefersdark; aqui vão os acertos do guia. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --contorno: #888888;
+    --tinta-marca: #fb0d1c;
+    --atencao-tinta: #ffda6e;
+    --atencao-fundo: #3f3a28;
+    --linha-grade: #1b1b1b;
+  }
+  :root:not([data-theme]) .trilho { background: #1b1b1b; box-shadow: inset -1px 0 #2e2e2e; }
+  :root:not([data-theme]) .pilula-ok      { background: #22362c; color: #47c188; --ponto: #47c188; }
+  :root:not([data-theme]) .pilula-atencao { background: #3f3a28; color: #ffda6e; --ponto: #ffda6e; }
+  :root:not([data-theme]) .pilula-erro    { background: #3f2729; color: #ff6670; --ponto: #ff6670; }
+  :root:not([data-theme]) .pilula-info    { background: #20373f; color: #3ccbff; --ponto: #3ccbff; }
+  :root:not([data-theme]) .pilula-neutro  { background: #323232; color: #a8a8a8; --ponto: #a8a8a8; }
 }
