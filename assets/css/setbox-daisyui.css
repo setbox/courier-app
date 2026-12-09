@@ -1,40 +1,45 @@
-/* Setbox · guia de estilos 1.1.0 · setbox-daisyui.css · 8507dd43 */
-/* Tema daisyUI da Setbox em densidade compacta, para aplicativos Phoenix (Courier, Vitrine, Jayio...).
+/* Setbox · guia de estilos 2.0.0 · setbox-daisyui.css · fd0e8d27 */
+/* Tema daisyUI da Setbox, no desenho do Planta, para aplicativos Phoenix com Tailwind 4 e daisyUI 5.
    Não copie daqui: copie dist/setbox-daisyui.css (gerado deste arquivo, com versão no cabeçalho) para assets/css/
-   do app e, no app.css, troque os temas "light" e "dark" por:  @import "./setbox-daisyui.css";
+   do app e, no app.css, troque os dois blocos de tema (light e dark) e as @font-face por:
+     @import "./setbox-daisyui.css";
+   Copie também dist/fonts/*.woff2 para priv/static/fonts/: as fontes são servidas pelo próprio app, nunca por CDN.
    O @plugin abaixo resolve "../vendor/daisyui-theme" a partir de assets/css/, como no app.css do Phoenix.
-   Cores: tokens.json (grupos Função e Estado). Densidade: raio 8/6/4px, controle de 36px; classes do HEEx em components/Densidade. */
+   Cores: tokens.json. Componentes e marcação: components/ do guia.
 
+   Do guia da Setbox vem só a cor. O resto (tipo, raio, foco, pílula, trilho, grade, faixa) é o do Planta.
+   A ação é o vermelho 30p (#af0914): o vermelho da marca (#fb0d1c) não segura texto branco pequeno (4,06:1)
+   e por isso não é botão; ele vive em accent, no item de menu ativo, no anel de foco e na faixa.
+   O erro é o mesmo #af0914 da ação: por isso o botão destrutivo é contorno, nunca chapado.
+   Sem sombra, sem gradiente: separação por linha e por branco. */
 @plugin "../vendor/daisyui-theme" {
   name: "light";
   default: true;
   prefersdark: false;
   color-scheme: "light";
-  --color-base-100: #ffffff;
-  --color-base-200: #f7f7f7;
-  --color-base-300: #e5e5e5;
-  --color-base-content: #111111;
-  --color-primary: #af0914;
+  --color-base-100: #ffffff;         /* página */
+  --color-base-200: #fafafa;         /* superfície, zebra, cabeçalho de tabela */
+  --color-base-300: #e5e5e5;         /* divisor */
+  --color-base-content: #111111;     /* grafite, 18,88:1 */
+  --color-primary: #af0914;          /* vermelho 30p, 7,31:1 com branco */
   --color-primary-content: #ffffff;
   --color-secondary: #111111;
   --color-secondary-content: #ffffff;
-  --color-accent: #fb0d1c;
-  --color-accent-content: #ffffff;
+  --color-accent: #fb0d1c;           /* vermelho Setbox, só grafite */
+  --color-accent-content: #111111;   /* 4,65:1 */
   --color-neutral: #555555;
   --color-neutral-content: #ffffff;
   --color-info: #1f4fa8;
   --color-info-content: #ffffff;
-  --color-success: #0b5a33;
+  --color-success: #0b5a33;          /* o verde de apoio (#10a962) não segura branco */
   --color-success-content: #ffffff;
-  --color-warning: #7a5500;
-  --color-warning-content: #ffffff;
+  --color-warning: #fed14e;          /* amarelo de apoio: 12,99:1 com grafite, nunca branco */
+  --color-warning-content: #111111;
   --color-error: #af0914;
   --color-error-content: #ffffff;
-  --radius-selector: 0.25rem;
+  --radius-selector: 0.375rem;
   --radius-field: 0.375rem;
   --radius-box: 0.5rem;
-  --size-selector: 0.21875rem;
-  --size-field: 0.225rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
@@ -45,16 +50,16 @@
   default: false;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: #1b1b1b;
-  --color-base-200: #111111;
+  --color-base-100: #111111;
+  --color-base-200: #1b1b1b;
   --color-base-300: #2e2e2e;
   --color-base-content: #f2f2f2;
-  --color-primary: #e10c19;
+  --color-primary: #e10c19;          /* vermelho 10p: branco 4,92:1; o 30p some no escuro */
   --color-primary-content: #ffffff;
   --color-secondary: #f2f2f2;
   --color-secondary-content: #111111;
   --color-accent: #fb0d1c;
-  --color-accent-content: #ffffff;
+  --color-accent-content: #111111;
   --color-neutral: #a8a8a8;
   --color-neutral-content: #111111;
   --color-info: #3ccbff;
@@ -65,16 +70,245 @@
   --color-warning-content: #111111;
   --color-error: #ff6670;
   --color-error-content: #111111;
-  --radius-selector: 0.25rem;
+  --radius-selector: 0.375rem;
   --radius-field: 0.375rem;
   --radius-box: 0.5rem;
-  --size-selector: 0.21875rem;
-  --size-field: 0.225rem;
   --border: 1px;
   --depth: 0;
   --noise: 0;
 }
 
-/* Base do app: 14px de corpo, números tabulares onde se comparam. */
-body { font-size: 0.875rem; line-height: 1.45; }
-@media (pointer: coarse) { .input, .select, .textarea { font-size: 16px; } }
+/* Exo 2 em título, Nunito em texto e controle, IBM Plex Mono em dado.
+   Arquivos servidos pelo próprio domínio, nada de CDN. Exo 2 e Nunito são
+   variáveis; a Plex Mono não tem versão variável, então vão dois pesos. */
+@font-face {
+  font-family: "Exo 2";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/exo2.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("/fonts/nunito.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/plex-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/plex-mono-600.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Exo 2", "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Tokens sem slot no daisyUI. O divisor (base-300) é decoração e pode ser
+   fraco; o contorno de campo carrega informação (onde clicar) e precisa de
+   3:1: são duas cores, não uma. A tinta de atenção existe porque o amarelo
+   escrito no branco dá 1,52:1 e não pode ser texto. */
+:root {
+  --contorno: #888888;
+  --tinta-marca: #af0914;
+  --atencao-tinta: #7a5500;
+  --atencao-fundo: #efebe0;
+  --linha-grade: #f2f2f2;
+}
+
+[data-theme="dark"] {
+  --contorno: #888888;
+  --tinta-marca: #fb0d1c;
+  --atencao-tinta: #ffda6e;
+  --atencao-fundo: #3f3a28;
+  --linha-grade: #1b1b1b;
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* Título sempre em Exo 2. Texto e controle sempre em Nunito: não se escreve
+   parágrafo em Exo 2. */
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Trilho de áreas do menu: faixa grafite nos dois temas; a área atual se
+   destaca pelo fundo mais claro. É a única superfície escura do tema claro.
+   No escuro fica um tom acima da página, com linha à direita, senão some. */
+.trilho { background: #111111; color: #a8a8a8; }
+.trilho a:hover { color: #ffffff; background: #2e2e2e; }
+.trilho .trilho-ativo { color: #ffffff; background: #2e2e2e; }
+.trilho .trilho-marca, .trilho .trilho-marca:hover { background: transparent; }
+[data-theme="dark"] .trilho { background: #1b1b1b; box-shadow: inset -1px 0 #2e2e2e; }
+
+/* Rótulo em caixa alta pede tracking largo e no máximo 12px. */
+.rotulo {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-neutral);
+}
+
+/* Toda coluna numérica é monoespaçada, tabular e alinhada à direita: é o que
+   permite comparar sem ler. Vale para valor, horas, CNPJ e número de documento. */
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Texto vermelho: #af0914 no claro, #fb0d1c no escuro (só sobre a página). */
+.texto-marca {
+  color: var(--tinta-marca);
+}
+
+/* O anel de foco é o vermelho da marca: contrasta com o botão primário (30p)
+   em vez de sumir nele, e é onde o #fb0d1c mais aparece na interface. Obrigatório. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Campo: o contorno não pode usar o divisor fraco. */
+.input, .select, .textarea {
+  border-color: var(--contorno);
+}
+
+/* No campo, o foco é a própria borda em vermelho com halo colado. O anel afastado
+   da regra geral desenharia uma segunda caixa em volta do campo. */
+.input:focus, .input:focus-within,
+.select:focus, .select:focus-within,
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
+}
+
+/* O Safari do iPhone amplia a tela ao focar campo com fonte abaixo de 16px. */
+@media (pointer: coarse) {
+  .input, .select, .textarea {
+    font-size: 16px;
+  }
+}
+
+/* Botão destrutivo: o erro é o mesmo vermelho da ação, então o destrutivo é
+   contorno e texto vermelhos, fundo transparente. Nunca btn-error chapado. */
+.btn-destrutivo {
+  background: transparent;
+  border-color: var(--tinta-marca);
+  color: var(--tinta-marca);
+  box-shadow: none;
+}
+.btn-destrutivo:hover {
+  background: color-mix(in srgb, var(--tinta-marca) 8%, transparent);
+  border-color: var(--tinta-marca);
+}
+
+/* Atenção em texto ou número: o amarelo não pode ser tinta. */
+.texto-atencao {
+  color: var(--atencao-tinta);
+}
+
+/* Pílula de estado. O daisyUI dá `badge-*` chapado, que colide com o vermelho
+   da marca e some para quem não distingue as cores. A regra é outra: fundo
+   pálido, ponto na cor do estado e rótulo escrito. Cor sozinha nunca conta.
+   Fundo: a tinta a 12% sobre o branco (16% sobre #1b1b1b no escuro). */
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.5rem;
+  padding: 0 0.625rem;
+  border-radius: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  --ponto: currentColor;
+}
+
+.pilula::before {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--ponto);
+  flex: none;
+}
+
+.pilula-ok      { background: #e2ebe7; color: #0b5a33; --ponto: #10a962; }
+.pilula-atencao { background: #efebe0; color: #7a5500; --ponto: #fed14e; }
+.pilula-erro    { background: #f5e1e3; color: #af0914; --ponto: #af0914; }
+.pilula-info    { background: #e4eaf5; color: #1f4fa8; --ponto: #00aced; }
+.pilula-neutro  { background: #ebebeb; color: #555555; --ponto: #555555; }
+
+[data-theme="dark"] .pilula-ok      { background: #22362c; color: #47c188; --ponto: #47c188; }
+[data-theme="dark"] .pilula-atencao { background: #3f3a28; color: #ffda6e; --ponto: #ffda6e; }
+[data-theme="dark"] .pilula-erro    { background: #3f2729; color: #ff6670; --ponto: #ff6670; }
+[data-theme="dark"] .pilula-info    { background: #20373f; color: #3ccbff; --ponto: #3ccbff; }
+[data-theme="dark"] .pilula-neutro  { background: #323232; color: #a8a8a8; --ponto: #a8a8a8; }
+
+/* Selo de contexto: a tela declara a que produto ou módulo pertence.
+   Neutro por padrão; só o destaque recebe o vermelho da marca. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  height: 1.375rem;
+  padding: 0 0.5625rem;
+  border: 1px solid var(--contorno);
+  border-radius: 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-neutral);
+}
+
+.selo-destaque {
+  border-color: var(--color-accent);
+  background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  color: var(--tinta-marca);
+}
+
+/* Grade técnica: estado vazio e bloco de destaque.
+   Uma por tela: ela é assinatura, não papel de parede. */
+.grade {
+  background-image:
+    linear-gradient(var(--linha-grade) 1px, transparent 1px),
+    linear-gradient(90deg, var(--linha-grade) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Faixa de seção no vermelho da marca. */
+.faixa {
+  height: 4px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-accent) 0 28px,
+    transparent 28px 56px
+  );
+}

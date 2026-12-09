@@ -87,19 +87,23 @@ defmodule CourierWeb.EnvironmentLive.Webhook do
         </:subtitle>
       </.header>
 
-      <.card :if={@revealed_secret} id="revealed-secret" class="space-y-3 p-4">
+      <.card
+        :if={@revealed_secret}
+        id="revealed-secret"
+        class="space-y-3 border-l-4 border-l-warning p-4"
+      >
         <p class="font-semibold">
           Segredo de assinatura. Copie agora: ele não será mostrado de novo.
         </p>
         <code class="block text-sm break-all">{@revealed_secret}</code>
-        <div class="flex justify-end">
+        <.acoes>
           <.button
             variant="primary"
             navigate={~p"/apps/#{@environment.app}/environments/#{@environment}"}
           >
             Já copiei
           </.button>
-        </div>
+        </.acoes>
       </.card>
 
       <.card :if={is_nil(@revealed_secret)} class="p-4">
@@ -140,12 +144,12 @@ defmodule CourierWeb.EnvironmentLive.Webhook do
               </label>
             </div>
           </fieldset>
-          <div class="col-span-full mt-2 flex flex-wrap items-center justify-end gap-2">
+          <.acoes class="col-span-full mt-2">
             <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}"}>
               Cancelar
             </.button>
             <.button variant="primary" phx-disable-with="Salvando...">Salvar</.button>
-          </div>
+          </.acoes>
         </.form>
       </.card>
     </Layouts.app>

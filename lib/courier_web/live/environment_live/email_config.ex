@@ -139,12 +139,12 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
             type="checkbox"
             label="Rastrear cliques"
           />
-          <div class="col-span-full mt-2 flex flex-wrap items-center justify-end gap-2">
+          <.acoes class="col-span-full mt-2">
             <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}"}>
               Cancelar
             </.button>
             <.button variant="primary" phx-disable-with="Salvando...">Salvar</.button>
-          </div>
+          </.acoes>
         </.form>
       </.card>
     </Layouts.app>

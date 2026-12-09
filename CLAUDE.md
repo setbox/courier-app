@@ -74,30 +74,39 @@ senha, cadastro, redefinição, confirmação por e-mail nem tela de conta.
   produção. No portal, o link do Courier no catálogo precisa de "Entrada pelo portal" = `courier`.
 - Não há entrada direta pelo Google: o portal é a única porta.
 - Sessão de 14 dias, em cookie assinado, gravada a cada entrada.
-- A tela pública (`/login`) usa
-  `CourierWeb.AuthLayout`: formulário em 30% à esquerda, mascote em 70% à direita (`webp` com `jpg`
-  de reserva; abaixo de `lg` o painel não é renderizado). O `flash_group` fica fora da grade.
+- A tela pública (`/login`) usa `CourierWeb.AuthLayout`, no desenho da Tela de acesso do guia:
+  formulário em 30% à esquerda, com o cubo e o nome, e painel grafite (`#111111`) em 70% à direita,
+  com o cubo cortado pelo canto e a frase do produto (abaixo de `lg` o painel não é renderizado). O
+  `flash_group` fica fora da grade.
 
 ## Visual
 
-Guia de estilos da Setbox em `../../../divisoes/setbox/setbox-stylebook`, na **densidade compacta** de app.
-O tema daisyUI vem pronto do guia: `assets/css/setbox-daisyui.css` é cópia de `dist/setbox-daisyui.css`,
-importada no `app.css`; não edite a cópia, copie de novo quando a primeira linha (versão e hash) mudar no
-guia. Corpo de 14px, título de tela `text-xl font-semibold`, painel `p-4`, linha de lista `px-4 py-2.5`,
-controle de 36px, raio 8/6/4px. Manrope. **Um vermelho só para interface:** `primary` (#AF0914 no claro,
-#E10C19 no escuro) em botão, item ativo do rail, controle ligado (`checkbox-primary`), foco e borda do
-campo em foco; não use `accent`. Tela de app em **largura total**, mesma margem dos dois lados, sem
-largura máxima em cartão, lista, tabela ou formulário (campos em grade `sm:grid-cols-2 xl:grid-cols-3`).
-Menu em rail à esquerda (Painel, Aplicações, E-mails, Falhas, Providers; cubo da Setbox no topo, ícone e
-rótulo por item; abaixo de `md` vira menu na barra), barra superior com o seletor de tema (um ícone,
-sol ou lua) e a conta (`Layouts.app`, atributo `active`), conteúdo em cartões (`CourierWeb.PanelComponents`:
-`card`, `card_section`, `empty_state`, `pill`), gráficos de linha em `CourierWeb.ChartComponents`, avisos
-em toast no canto inferior. Use cores por token (`base-*`, `primary`, `neutral`, `success`, `warning`,
-`error`, `info`), nunca hex fixo, para os dois temas funcionarem.
+Guia de estilos da Setbox 2.0 em `../../../divisoes/setbox/setbox-stylebook` (desenho do Planta com as
+cores da Setbox). O tema daisyUI vem pronto do guia: `assets/css/setbox-daisyui.css` é cópia de
+`dist/setbox-daisyui.css`, importada no `app.css`, e as fontes (Exo 2, Nunito, IBM Plex Mono) são cópia
+de `dist/fonts/` em `priv/static/fonts/`; não edite as cópias, copie de novo quando a primeira linha
+(versão e hash) mudar no guia. Ícones Tabler (`ti-*`, plugin em `assets/vendor/tabler.js`, traço 1,25).
+
+- **Moldura** (`Layouts.app`, atributo `active`): trilho grafite de áreas (Início, Envios, Integração,
+  Ajustes) com o cubo no topo, menu lateral da área (`<.nav_lateral>`) e barra com a trilha
+  "área / tela", o seletor de tema e a conta. Tela nova entra numa área existente.
+- **Dois vermelhos:** `primary` (#AF0914) é a ação, um botão primário por tela; `accent` (#FB0D1C) é a
+  marca: item ativo (`bg-accent/12`), foco, cubo e primeira série de gráfico.
+- **Ações:** criar no slot `:novo` do `<.header>`; o resto no rodapé `<.acoes>` (secundário em
+  contorno, destrutivo no slot `:destrutiva` com `variant="destrutivo"`). Nada de `btn-soft`,
+  `btn-error` chapado ou `btn-ghost` fora do ícone da barra.
+- **Estado** em `<.pilula estado={:ok | :atencao | :erro | :info | :neutro}>` (`Format.estado/1`), nunca
+  `badge`. Número e data em `.tabular`; ausência é traço. Estado vazio em `<.empty_state>`, sobre a grade.
+- Aviso em toast com filete (`success` na confirmação). Componentes em `CourierWeb.PanelComponents`
+  (`card`, `card_section`, `back_link`, `empty_state`, `pilula`, `simbolo`, `acoes`, `segmentos`,
+  `nav_lateral`) e gráficos de linha em `CourierWeb.ChartComponents`. Cores sempre por token, nunca hex
+  fixo, para os dois temas funcionarem.
+- Tela de app em **largura total**, sem largura máxima em cartão, lista, tabela ou formulário (campos em
+  grade `sm:grid-cols-2 xl:grid-cols-3`).
 
 **Formulário nunca divide a tela com listagem ou detalhe.** Criar, editar e configurar abrem
 sempre uma tela própria (`/new`, `/:id/edit`, `/:id/<assunto>`), com um `<.card>` contendo os campos
-empilhados e, no rodapé à direita, "Cancelar" (volta) e "Salvar" (`variant="primary"`); salvar volta
+empilhados e, no `<.acoes>` do fim, "Cancelar" (volta) e "Salvar" (`variant="primary"`); salvar volta
 para o detalhe com aviso. Listagem e detalhe só mostram dados e ações de um clique (botão que navega
 para o formulário, regenerar token, reenviar webhook). Exceção: os filtros de busca de uma listagem.
 Referência: `AppLive.Form`, `EnvironmentLive.Form`, `EnvironmentLive.EmailConfig`.
@@ -106,7 +115,6 @@ Referência: `AppLive.Form`, `EnvironmentLive.Form`, `EnvironmentLive.EmailConfi
 `card` já recorta o conteúdo (`overflow-hidden`) para o hover não apagar os cantos arredondados.
 Não tire isso; por consequência, menu suspenso (dropdown) não vai dentro de `<.card>`.
 
-**Botão ao lado de campo**, se um dia for inevitável: mesma altura do `<.input>` (36px no tema compacto,
-ou seja, sem `btn-sm`) e alinhado ao campo, não ao fundo da linha, para não desalinhar quando o campo mostra erro.
+**Botão ao lado de campo**, se um dia for inevitável: mesma altura do `<.input>` (36px, ou seja, sem `btn-sm`) e alinhado ao campo, não ao fundo da linha, para não desalinhar quando o campo mostra erro.
 Confira com screenshot.
 

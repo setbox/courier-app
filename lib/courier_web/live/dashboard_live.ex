@@ -16,18 +16,18 @@ defmodule CourierWeb.DashboardLive do
   @months ~w(jan fev mar abr mai jun jul ago set out nov dez)
 
   @volume [
-    %{key: :sent, label: "Enviados", class: "text-base-content"},
-    %{key: :delivered, label: "Entregues", class: "text-success"}
+    %{key: :sent, label: "Enviados", class: "text-accent"},
+    %{key: :delivered, label: "Entregues", class: "text-info"}
   ]
 
   @problems [
-    %{key: :failed, label: "Com erro", class: "text-error"},
-    %{key: :not_found, label: "Não encontrado", class: "text-warning"},
-    %{key: :bounced, label: "Devolvidos", class: "text-neutral", dashed: true},
-    %{key: :spam, label: "Spam", class: "text-info"}
+    %{key: :failed, label: "Com erro", class: "text-accent"},
+    %{key: :not_found, label: "Não encontrado", class: "text-info"},
+    %{key: :bounced, label: "Devolvidos", class: "text-success"},
+    %{key: :spam, label: "Spam", class: "text-warning"}
   ]
 
-  @provider_classes %{postmark: "text-info", brevo: "text-warning", sandbox: "text-neutral"}
+  @provider_classes %{postmark: "text-accent", brevo: "text-info", sandbox: "text-neutral"}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -115,17 +115,16 @@ defmodule CourierWeb.DashboardLive do
 
   defp kpis(totals) do
     [
-      {"Enviados", :sent, "text-base-content", "aceitos pelo provider"},
-      {"Entregues", :delivered, "text-success", nil},
-      {"Com erro", :failed, "text-error", nil},
-      {"Não encontrado", :not_found, "text-warning", nil},
-      {"Devolvidos", :bounced, "text-neutral", nil},
-      {"Spam", :spam, "text-info", nil}
+      {"Enviados", :sent, "aceitos pelo provider"},
+      {"Entregues", :delivered, nil},
+      {"Com erro", :failed, nil},
+      {"Não encontrado", :not_found, nil},
+      {"Devolvidos", :bounced, nil},
+      {"Spam", :spam, nil}
     ]
-    |> Enum.map(fn {label, key, class, note} ->
+    |> Enum.map(fn {label, key, note} ->
       %{
         label: label,
-        class: class,
         value: Format.number(Map.fetch!(totals, key)),
         share: note || "#{Format.percent(Map.fetch!(totals, key), totals.sent)} dos enviados"
       }
@@ -151,62 +150,50 @@ defmodule CourierWeb.DashboardLive do
       <.header>
         Painel
         <:subtitle>{subtitle(@period)}</:subtitle>
-        <:actions>
-          <.form
-            for={@filter_form}
-            id="dashboard_filters"
-            phx-change="filter"
-            class="flex flex-wrap items-center gap-2"
-          >
-            <select name="filters[environment_id]" class="select w-56" aria-label="Ambiente">
-              <option value="">Todos os ambientes</option>
-              <option
-                :for={env <- @environments}
-                value={env.id}
-                selected={@params["environment_id"] == env.id}
-              >
-                {env.app.name} / {env.name}
-              </option>
-            </select>
-            <select name="filters[category]" class="select w-44" aria-label="Categoria">
-              <option value="">Todas as categorias</option>
-              <option value="transactional" selected={@params["category"] == "transactional"}>
-                Transacional
-              </option>
-              <option value="marketing" selected={@params["category"] == "marketing"}>
-                Marketing
-              </option>
-            </select>
-          </.form>
-          <div
-            role="group"
-            aria-label="Período"
-            class="flex gap-0.5 rounded-box border border-base-300 bg-base-100 p-[3px]"
-          >
-            <.link
-              :for={{code, _period, label} <- @periods}
-              patch={~p"/?#{Map.put(@params, "period", code)}"}
-              aria-current={code == @period && "true"}
-              class={[
-                "flex h-[30px] items-center rounded-field px-3.5 text-[13px] font-semibold",
-                if(code == @period,
-                  do: "bg-primary text-primary-content",
-                  else: "text-neutral hover:bg-base-200"
-                )
-              ]}
-            >
-              {label}
-            </.link>
-          </div>
-        </:actions>
       </.header>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <.form
+          for={@filter_form}
+          id="dashboard_filters"
+          phx-change="filter"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <select name="filters[environment_id]" class="select w-56" aria-label="Ambiente">
+            <option value="">Todos os ambientes</option>
+            <option
+              :for={env <- @environments}
+              value={env.id}
+              selected={@params["environment_id"] == env.id}
+            >
+              {env.app.name} / {env.name}
+            </option>
+          </select>
+          <select name="filters[category]" class="select w-44" aria-label="Categoria">
+            <option value="">Todas as categorias</option>
+            <option value="transactional" selected={@params["category"] == "transactional"}>
+              Transacional
+            </option>
+            <option value="marketing" selected={@params["category"] == "marketing"}>
+              Marketing
+            </option>
+          </select>
+        </.form>
+        <.segmentos label="Período">
+          <:item
+            :for={{code, _period, label} <- @periods}
+            patch={~p"/?#{Map.put(@params, "period", code)}"}
+            active={code == @period}
+          >
+            {label}
+          </:item>
+        </.segmentos>
+      </div>
 
       <div id="kpis" class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
         <.card :for={k <- @kpis} class="flex flex-col gap-1.5 p-4">
-          <span class="flex items-center gap-2 text-xs font-semibold text-neutral">
-            <span class={["size-2 rounded-full bg-current", k.class]} />{k.label}
-          </span>
-          <span class="tabular text-[26px] leading-tight font-semibold">{k.value}</span>
+          <span class="text-xs font-semibold text-neutral">{k.label}</span>
+          <span class="tabular text-2xl leading-tight font-semibold">{k.value}</span>
           <span class="tabular text-xs text-neutral">{k.share}</span>
         </.card>
       </div>

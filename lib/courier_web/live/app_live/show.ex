@@ -17,25 +17,19 @@ defmodule CourierWeb.AppLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
-      <.link
-        navigate={~p"/apps"}
-        class="flex items-center gap-1 text-sm font-semibold text-neutral hover:text-primary"
-      >
-        <.icon name="hero-chevron-left-mini" class="size-4" /> Aplicações
-      </.link>
+      <.back_link navigate={~p"/apps"}>Aplicações</.back_link>
 
       <.header>
         {@app.name}
         <:subtitle>Identificador <code>{@app.slug}</code></:subtitle>
-        <:actions>
-          <.button navigate={~p"/apps/#{@app}/edit"}>Editar</.button>
+        <:novo>
           <.button variant="primary" navigate={~p"/apps/#{@app}/environments/new"}>
             Novo ambiente
           </.button>
-        </:actions>
+        </:novo>
       </.header>
 
-      <.empty_state :if={@app.environments == []} title="Nenhum ambiente ainda.">
+      <.empty_state :if={@app.environments == []} icon="ti-stack-2" title="Nenhum ambiente ainda.">
         Cada ambiente tem o seu token, a sua configuração de e-mail e o seu webhook.
       </.empty_state>
 
@@ -50,11 +44,15 @@ defmodule CourierWeb.AppLive.Show do
             <span class="text-sm font-semibold">{env.name}</span>
             <p class="text-xs text-neutral"><code>{env.slug}</code></p>
           </div>
-          <.pill :if={env.client_token_hint} tone={:ok}>cl_…{env.client_token_hint}</.pill>
-          <.pill :if={is_nil(env.client_token_hint)} tone={:pending}>sem token</.pill>
-          <.icon name="hero-chevron-right" class="size-5 text-neutral" />
+          <.pilula :if={env.client_token_hint} estado={:ok}>cl_…{env.client_token_hint}</.pilula>
+          <.pilula :if={is_nil(env.client_token_hint)} estado={:atencao}>sem token</.pilula>
+          <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>
+
+      <.acoes>
+        <.button navigate={~p"/apps/#{@app}/edit"}>Editar</.button>
+      </.acoes>
     </Layouts.app>
     """
   end

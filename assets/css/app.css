@@ -3,25 +3,13 @@
 @source "../js";
 @source "../../lib/courier_web";
 
-@plugin "../vendor/heroicons";
+@plugin "../vendor/tabler";
 
 @plugin "../vendor/daisyui" {
   themes: false;
 }
 
 @import "./setbox-daisyui.css";
-
-@font-face {
-  font-family: "Manrope";
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/manrope.ttf") format("truetype");
-}
-
-@theme {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-}
 
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
@@ -30,34 +18,6 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 [data-phx-session], [data-phx-teleported-src] { display: contents }
-
-.tabular { font-variant-numeric: tabular-nums; }
-
-.input, .select, .textarea {
-  border-color: color-mix(in oklab, var(--color-base-content) 18%, transparent);
-}
-
-.input:focus, .input:focus-within,
-.select:focus, .select:focus-within,
-.textarea:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-primary) 18%, transparent);
-}
-
-[data-theme=dark] .text-primary,
-[data-theme=dark] .link-primary,
-[data-theme=dark] .btn-primary.btn-soft {
-  color: var(--color-accent);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .text-primary,
-  :root:not([data-theme]) .link-primary,
-  :root:not([data-theme]) .btn-primary.btn-soft {
-    color: var(--color-accent);
-  }
-}
 
 .theme-toggle__sol,
 .theme-toggle__lua {

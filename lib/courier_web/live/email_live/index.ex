@@ -95,7 +95,9 @@ defmodule CourierWeb.EmailLive.Index do
         </.form>
       </.card>
 
-      <.empty_state :if={@emails == []} title="Nenhum e-mail encontrado." />
+      <.empty_state :if={@emails == []} icon="ti-mail" title="Nenhum e-mail encontrado.">
+        Mude os filtros ou envie pela API, com o token de um ambiente.
+      </.empty_state>
 
       <.card :if={@emails != []} id="emails">
         <.link
@@ -111,8 +113,8 @@ defmodule CourierWeb.EmailLive.Index do
             </p>
           </div>
           <span class="tabular text-sm text-neutral">{Format.datetime(email.inserted_at)}</span>
-          <.pill tone={Format.tone(email.status)}>{Format.email_status(email.status)}</.pill>
-          <.icon name="hero-chevron-right" class="size-5 text-neutral" />
+          <.pilula estado={Format.estado(email.status)}>{Format.email_status(email.status)}</.pilula>
+          <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>
 

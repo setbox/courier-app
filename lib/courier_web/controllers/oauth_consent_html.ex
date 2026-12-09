@@ -8,8 +8,8 @@ defmodule CourierWeb.OAuthConsentHTML do
     ~H"""
     <main class="flex min-h-screen flex-col items-center justify-center gap-6 bg-base-200 px-4 py-10">
       <div class="flex items-center gap-2.5">
-        <img src={~p"/images/logo.svg"} alt="" class="h-7 w-auto" />
-        <span class="text-xl font-bold">Courier</span>
+        <.simbolo class="h-6 w-5" />
+        <span class="text-lg font-semibold">Courier</span>
       </div>
       <section class="w-full max-w-md space-y-4 rounded-box border border-base-300 bg-base-100 p-6">
         {render_slot(@inner_block)}
@@ -57,8 +57,15 @@ defmodule CourierWeb.OAuthConsentHTML do
         <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
         <input :for={{name, value} <- @hidden} type="hidden" name={name} value={value} />
         <div class="flex justify-end gap-2">
-          <button id="oauth-deny" name="decision" value="deny" class="btn">Recusar</button>
-          <button id="oauth-allow" name="decision" value="allow" class="btn btn-primary">
+          <button
+            id="oauth-deny"
+            name="decision"
+            value="deny"
+            class="btn btn-sm border border-current/40 bg-transparent text-current hover:bg-current/10"
+          >
+            Recusar
+          </button>
+          <button id="oauth-allow" name="decision" value="allow" class="btn btn-sm btn-primary">
             Permitir
           </button>
         </div>

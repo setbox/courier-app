@@ -28,7 +28,11 @@ defmodule CourierWeb.ProviderLive.Show do
         <:subtitle>{ChannelConfig.provider_description(@provider)}</:subtitle>
       </.header>
 
-      <.empty_state :if={@environments == []} title="Nenhum ambiente usa este provider.">
+      <.empty_state
+        :if={@environments == []}
+        icon="ti-server"
+        title="Nenhum ambiente usa este provider."
+      >
         Escolha o provider na configuração de e-mail do ambiente.
       </.empty_state>
 
@@ -43,7 +47,7 @@ defmodule CourierWeb.ProviderLive.Show do
             <span class="text-sm font-semibold">{environment.app.name} / {environment.name}</span>
             <p class="text-xs text-neutral"><code>{environment.slug}</code></p>
           </div>
-          <.icon name="hero-chevron-right" class="size-5 text-neutral" />
+          <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>
     </Layouts.app>

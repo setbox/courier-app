@@ -45,27 +45,24 @@ defmodule CourierWeb.EmailLive.Show do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:emails}>
-      <.link
-        navigate={~p"/emails"}
-        class="flex items-center gap-1 text-sm font-semibold text-neutral hover:text-primary"
-      >
-        <.icon name="hero-chevron-left-mini" class="size-4" /> E-mails
-      </.link>
+      <.back_link navigate={~p"/emails"}>E-mails</.back_link>
 
       <.header>
         {@email.subject}
         <:subtitle>
-          {@email.environment.app.name} / {@email.environment.name}
+          <span class="flex flex-wrap items-center gap-2">
+            {@email.environment.app.name} / {@email.environment.name}
+            <.pilula estado={Format.estado(@email.status)}>
+              {Format.email_status(@email.status)}
+            </.pilula>
+          </span>
         </:subtitle>
-        <:actions>
-          <.pill tone={Format.tone(@email.status)}>{Format.email_status(@email.status)}</.pill>
-        </:actions>
       </.header>
 
       <div
         :if={Emails.sandbox?(@email)}
         id="sandbox-notice"
-        class="rounded-box border border-warning/30 bg-warning/10 p-4 text-sm"
+        class="rounded-box border border-base-300 border-l-4 border-l-warning p-4 text-sm"
       >
         Sandbox: o Courier guardou este e-mail e não enviou a ninguém.
       </div>
@@ -103,7 +100,7 @@ defmodule CourierWeb.EmailLive.Show do
                 </dd>
               <% end %>
               <dt class="font-semibold text-neutral">Tentativas</dt>
-              <dd>{@email.attempts}</dd>
+              <dd class="tabular">{@email.attempts}</dd>
               <%= if @email.provider_message_id do %>
                 <dt class="font-semibold text-neutral">MessageID do provider</dt>
                 <dd class="break-all"><code class="text-xs">{@email.provider_message_id}</code></dd>
@@ -138,7 +135,7 @@ defmodule CourierWeb.EmailLive.Show do
                 </span>
                 <span :if={r.detail} class="text-xs text-neutral">{r.detail}</span>
               </span>
-              <.pill tone={Format.tone(r.status)}>{Format.recipient_status(r.status)}</.pill>
+              <.pilula estado={Format.estado(r.status)}>{Format.recipient_status(r.status)}</.pilula>
             </div>
           </.card>
 
@@ -160,10 +157,12 @@ defmodule CourierWeb.EmailLive.Show do
               <.table id="deliveries" rows={@deliveries}>
                 <:col :let={d} label="Evento">{Format.event_type(d.email_event.type)}</:col>
                 <:col :let={d} label="Status">
-                  <.pill tone={Format.tone(d.status)}>{Format.delivery_status(d.status)}</.pill>
+                  <.pilula estado={Format.estado(d.status)}>
+                    {Format.delivery_status(d.status)}
+                  </.pilula>
                 </:col>
-                <:col :let={d} label="Tentativas">{d.attempts}</:col>
-                <:col :let={d} label="Resposta">{d.response_status || d.response_error}</:col>
+                <:col :let={d} label="Tentativas" numeric>{d.attempts}</:col>
+                <:col :let={d} label="Resposta">{d.response_status || d.response_error || "-"}</:col>
                 <:action :let={d}>
                   <.button phx-click="redeliver" phx-value-id={d.id}>Reenviar</.button>
                 </:action>
@@ -202,7 +201,7 @@ defmodule CourierWeb.EmailLive.Show do
                 class={[
                   "h-7 cursor-pointer rounded-selector px-2.5 text-xs font-semibold",
                   if(@width == width,
-                    do: "bg-primary text-primary-content",
+                    do: "bg-accent/12 font-bold",
                     else: "text-neutral hover:bg-base-200"
                   )
                 ]}

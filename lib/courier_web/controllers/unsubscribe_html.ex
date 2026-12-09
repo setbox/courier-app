@@ -15,7 +15,7 @@ defmodule CourierWeb.UnsubscribeHTML do
         <title>{@title}</title>
         <link rel="stylesheet" href={~p"/assets/css/app.css"} />
       </head>
-      <body class="bg-base-200">
+      <body class="bg-base-200 text-base-content antialiased">
         <main class="flex min-h-screen items-center justify-center px-4 py-10">
           <section class="w-full max-w-md space-y-4 rounded-box border border-base-300 bg-base-100 p-6">
             {render_slot(@inner_block)}
@@ -35,7 +35,7 @@ defmodule CourierWeb.UnsubscribeHTML do
         deixa de receber e-mails de marketing deste remetente. Os e-mails de conta e de pedidos continuam chegando.
       </p>
       <form method="post" action={~p"/u/#{@token}"} class="flex justify-end">
-        <button type="submit" class="btn btn-primary">Cancelar inscrição</button>
+        <button type="submit" class="btn btn-sm btn-primary">Cancelar inscrição</button>
       </form>
     </.page>
     """

@@ -64,8 +64,8 @@ defmodule CourierWeb.Format do
   def delivery_status(:delivered), do: "Entregue"
   def delivery_status(:failed), do: "Falhou"
 
-  def tone(status) when status in [:sent, :delivered], do: :ok
-  def tone(status) when status in [:failed, :bounced, :spam_complaint], do: :error
-  def tone(:queued), do: :pending
-  def tone(_status), do: :neutral
+  def estado(status) when status in [:sent, :delivered], do: :ok
+  def estado(status) when status in [:failed, :bounced, :spam_complaint], do: :erro
+  def estado(:queued), do: :atencao
+  def estado(_status), do: :neutro
 end

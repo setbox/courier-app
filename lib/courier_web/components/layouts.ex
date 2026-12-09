@@ -9,96 +9,95 @@ defmodule CourierWeb.Layouts do
   slot :inner_block, required: true
 
   def app(assigns) do
-    assigns = assign(assigns, :items, nav_items())
+    current_area = Enum.find(areas(), &Enum.any?(&1.itens, fn i -> i.key == assigns.active end))
+    current_item = current_area && Enum.find(current_area.itens, &(&1.key == assigns.active))
+    assigns = assign(assigns, areas: areas(), area: current_area, item: current_item)
 
     ~H"""
-    <div class="flex min-h-screen">
+    <div class="flex flex-col md:min-h-screen md:flex-row">
       <nav
-        class="sticky top-0 hidden h-screen w-[5.5rem] shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r border-base-300 bg-base-200 py-3 md:flex"
-        aria-label="Principal"
+        aria-label="Áreas"
+        class="trilho flex shrink-0 items-center gap-1 overflow-x-auto p-2 md:w-16 md:flex-col md:overflow-visible md:py-4"
       >
         <.link
           navigate={~p"/"}
-          class="mb-2 flex size-12 items-center justify-center"
-          aria-label="Courier, painel"
+          class="trilho-marca flex h-10 w-10 shrink-0 items-center justify-center md:mb-3"
+          aria-label="Courier"
         >
-          <img src={~p"/images/logo.svg"} alt="" class="h-8 w-auto" />
+          <.simbolo class="h-7 w-6" />
         </.link>
         <.link
-          :for={{key, label, path, icon} <- @items}
-          navigate={path}
-          class="group flex w-20 flex-col items-center gap-1 py-1"
-          aria-current={@active == key && "page"}
+          :for={area <- @areas}
+          navigate={hd(area.itens).path}
+          aria-current={@area == area && "page"}
+          data-tip={area.label}
+          class={[
+            "tooltip tooltip-right flex h-10 w-10 shrink-0 items-center justify-center rounded-field",
+            @area == area && "trilho-ativo"
+          ]}
         >
-          <span class={[
-            "flex h-8 w-14 items-center justify-center rounded-full transition-colors",
-            if(@active == key, do: "bg-primary text-primary-content", else: "group-hover:bg-base-300")
-          ]}>
-            <.icon name={icon} class="size-5" />
-          </span>
-          <span class={["text-[0.6875rem] leading-tight", @active == key && "font-bold"]}>
-            {label}
-          </span>
+          <.icon name={area.icon} class="size-5 shrink-0" />
+          <span class="sr-only">{area.label}</span>
         </.link>
       </nav>
 
+      <aside
+        :if={@area}
+        aria-label={@area.label}
+        class="shrink-0 border-b border-base-300 bg-base-100 md:w-60 md:border-r md:border-b-0"
+      >
+        <div class="flex h-16 items-center gap-2 border-b border-base-300 px-4">
+          <span class="truncate font-semibold">Courier</span>
+          <span class="text-base-content/40" aria-hidden="true">/</span>
+          <span class="truncate font-bold">{@area.label}</span>
+        </div>
+        <div class="p-3">
+          <.nav_lateral>
+            <:item
+              :for={item <- @area.itens}
+              navigate={item.path}
+              active={item.key == @active}
+              icon={item.icon}
+            >
+              {item.label}
+            </:item>
+          </.nav_lateral>
+        </div>
+      </aside>
+
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex h-12 items-center justify-between gap-4 border-b border-base-300 bg-base-100 px-4 sm:px-6">
-          <div class="flex items-center gap-2">
-            <div class="dropdown md:hidden">
-              <div
-                tabindex="0"
-                role="button"
-                class="btn btn-ghost btn-square"
-                aria-label="Menu"
-              >
-                <.icon name="hero-bars-3" class="size-5" />
-              </div>
-              <ul
-                tabindex="0"
-                class="dropdown-content menu z-40 mt-2 w-60 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-              >
-                <li :for={{key, label, path, icon} <- @items}>
-                  <.link navigate={path} class={@active == key && "menu-active"}>
-                    <.icon name={icon} class="size-4" /> {label}
-                  </.link>
-                </li>
-              </ul>
-            </div>
-            <.link navigate={~p"/"} class="flex items-center gap-2.5">
-              <img src={~p"/images/logo.svg"} alt="" class="h-6 w-auto md:hidden" />
-              <span class="text-base font-semibold">Courier</span>
-            </.link>
-          </div>
-          <div class="flex items-center gap-3">
+        <header class="navbar h-16 min-h-16 gap-4 border-b border-base-300 bg-base-100 px-4 sm:px-6 lg:px-8">
+          <nav aria-label="Você está em" class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            <span class="font-semibold text-base-content/70">
+              {(@area && @area.label) || "Courier"}
+            </span>
+            <span :if={@item} aria-hidden="true" class="text-base-content/40">/</span>
+            <span :if={@item} class="truncate font-bold">{@item.label}</span>
+          </nav>
+          <div class="flex flex-none items-center gap-2">
             <.theme_toggle />
             <div :if={@current_scope} class="dropdown dropdown-end">
               <div
                 tabindex="0"
                 role="button"
                 aria-label="Menu da conta"
-                class="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2 hover:bg-base-200"
+                class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-accent/15 text-sm font-extrabold uppercase"
               >
-                <span class="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-white uppercase">
-                  {String.first(@current_scope.user.email)}
-                </span>
-                <span class="hidden max-w-56 truncate text-sm font-semibold sm:inline">
-                  {@current_scope.user.email}
-                </span>
-                <.icon name="hero-chevron-down-mini" class="size-4 text-neutral" />
+                {String.first(@current_scope.user.email)}
               </div>
               <ul
                 tabindex="0"
-                class="dropdown-content menu z-40 mt-2 w-60 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
+                class="dropdown-content menu z-40 mt-2 w-64 rounded-box border border-base-300 bg-base-100 p-2"
               >
-                <li><.link navigate={~p"/mcp-acesso"}>Acesso pelo MCP</.link></li>
-                <li><.link navigate={~p"/auditoria"}>Auditoria</.link></li>
+                <li class="menu-title">
+                  <span class="block truncate font-normal">{@current_scope.user.email}</span>
+                </li>
                 <li><.link href={~p"/logout"} method="delete">Sair</.link></li>
               </ul>
             </div>
           </div>
         </header>
-        <main class="min-w-0 flex-1 px-4 py-6 sm:px-6">
+        <main class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8">
           <div class="flex flex-col gap-4">
             {render_slot(@inner_block)}
           </div>
@@ -109,13 +108,37 @@ defmodule CourierWeb.Layouts do
     """
   end
 
-  defp nav_items do
+  defp areas do
     [
-      {:dashboard, "Painel", ~p"/", "hero-presentation-chart-line"},
-      {:apps, "Aplicações", ~p"/apps", "hero-squares-2x2"},
-      {:emails, "E-mails", ~p"/emails", "hero-envelope"},
-      {:failures, "Falhas", ~p"/falhas", "hero-exclamation-triangle"},
-      {:providers, "Providers", ~p"/providers", "hero-server-stack"}
+      %{
+        label: "Início",
+        icon: "ti-layout-dashboard",
+        itens: [%{key: :dashboard, label: "Painel", path: ~p"/", icon: "ti-layout-dashboard"}]
+      },
+      %{
+        label: "Envios",
+        icon: "ti-mail",
+        itens: [
+          %{key: :emails, label: "E-mails", path: ~p"/emails", icon: "ti-mail"},
+          %{key: :failures, label: "Falhas", path: ~p"/falhas", icon: "ti-alert-triangle"}
+        ]
+      },
+      %{
+        label: "Integração",
+        icon: "ti-plug-connected",
+        itens: [
+          %{key: :apps, label: "Aplicações", path: ~p"/apps", icon: "ti-apps"},
+          %{key: :providers, label: "Providers", path: ~p"/providers", icon: "ti-server"}
+        ]
+      },
+      %{
+        label: "Ajustes",
+        icon: "ti-settings",
+        itens: [
+          %{key: :mcp, label: "Acesso pelo MCP", path: ~p"/mcp-acesso", icon: "ti-key"},
+          %{key: :audit, label: "Auditoria", path: ~p"/auditoria", icon: "ti-lock-search"}
+        ]
+      }
     ]
   end
 
@@ -137,8 +160,7 @@ defmodule CourierWeb.Layouts do
         phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        Tentando reconectar
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
+        Tentando reconectar <.icon name="ti-refresh" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
 
       <.flash
@@ -149,8 +171,7 @@ defmodule CourierWeb.Layouts do
         phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        Tentando reconectar
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
+        Tentando reconectar <.icon name="ti-refresh" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
     </div>
     """
@@ -160,14 +181,14 @@ defmodule CourierWeb.Layouts do
     ~H"""
     <button
       type="button"
-      class="theme-toggle btn btn-ghost btn-square"
+      class="theme-toggle btn btn-ghost btn-sm btn-square"
       phx-click={JS.dispatch("phx:toggle-theme")}
       aria-label="Alternar tema claro e escuro"
       title="Alternar tema"
     >
       <span class="relative flex size-5 items-center justify-center">
-        <.icon name="hero-sun" class="theme-toggle__sol absolute size-5" />
-        <.icon name="hero-moon" class="theme-toggle__lua absolute size-5" />
+        <.icon name="ti-sun" class="theme-toggle__sol absolute size-5" />
+        <.icon name="ti-moon" class="theme-toggle__lua absolute size-5" />
       </span>
     </button>
     """

@@ -31,7 +31,7 @@ defmodule CourierWeb.McpLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:mcp}>
       <.header>
         Acesso pelo MCP
         <:subtitle>Assistentes de IA que consultam e operam o Courier em seu nome</:subtitle>
@@ -47,7 +47,9 @@ defmodule CourierWeb.McpLive do
         </code>
       </.card_section>
 
-      <.empty_state :if={@tokens == []} title="Nenhuma conexão autorizada." />
+      <.empty_state :if={@tokens == []} icon="ti-plug-connected" title="Nenhuma conexão autorizada.">
+        A conexão aparece aqui depois que você autoriza o assistente pelo endereço acima.
+      </.empty_state>
 
       <.card :if={@tokens != []} id="mcp-tokens">
         <div
@@ -64,6 +66,7 @@ defmodule CourierWeb.McpLive do
             </span>
           </span>
           <.button
+            variant="destrutivo"
             id={"revoke-mcp-token-#{token.id}"}
             phx-click="revoke"
             phx-value-id={token.id}

@@ -85,10 +85,10 @@ defmodule CourierWeb.EnvironmentLive.Form do
           <p :if={@live_action == :edit} class="col-span-full mb-2 text-xs text-neutral">
             Identificador <code>{@environment.slug}</code>: não muda ao renomear.
           </p>
-          <div class="col-span-full mt-2 flex flex-wrap items-center justify-end gap-2">
+          <.acoes class="col-span-full mt-2">
             <.button navigate={cancel_path(assigns)}>Cancelar</.button>
             <.button variant="primary" phx-disable-with="Salvando...">Salvar</.button>
-          </div>
+          </.acoes>
         </.form>
       </.card>
     </Layouts.app>

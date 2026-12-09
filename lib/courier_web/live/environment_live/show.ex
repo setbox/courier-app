@@ -88,12 +88,6 @@ defmodule CourierWeb.EnvironmentLive.Show do
         <:subtitle>
           Ambiente <code>{@environment.slug}</code> de {@environment.app.name}
         </:subtitle>
-        <:actions>
-          <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}/edit"}>
-            Editar
-          </.button>
-          <.button navigate={~p"/emails?#{[environment_id: @environment.id]}"}>Ver e-mails</.button>
-        </:actions>
       </.header>
 
       <.card_section title="Token de envio">
@@ -104,7 +98,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
         <div
           :if={@revealed_token}
           id="revealed-token"
-          class="space-y-1 rounded-box border border-warning/40 bg-warning/10 p-4"
+          class="space-y-1 rounded-box border border-base-300 border-l-4 border-l-warning p-4"
         >
           <p class="text-sm font-semibold">Copie agora: este token não será mostrado de novo.</p>
           <code class="block text-sm break-all">{@revealed_token}</code>
@@ -112,14 +106,14 @@ defmodule CourierWeb.EnvironmentLive.Show do
 
         <div class="flex flex-wrap items-center gap-4">
           <span :if={@environment.client_token_hint} class="text-sm">
-            <.pill tone={:ok}>cl_…{@environment.client_token_hint}</.pill>
+            <.pilula estado={:ok}>cl_…{@environment.client_token_hint}</.pilula>
             <span class="ml-2 text-neutral">
               gerado em {Format.datetime(@environment.client_token_generated_at)}
             </span>
           </span>
-          <.pill :if={is_nil(@environment.client_token_hint)} tone={:pending}>
+          <.pilula :if={is_nil(@environment.client_token_hint)} estado={:atencao}>
             Nenhum token gerado
-          </.pill>
+          </.pilula>
           <.button
             id="regenerate-token"
             phx-click="regenerate_token"
@@ -136,7 +130,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
         <:subtitle>Provider, credencial e remetente padrão.</:subtitle>
 
         <div :if={is_nil(@config)}>
-          <.pill tone={:pending}>Não configurado</.pill>
+          <.pilula estado={:atencao}>Não configurado</.pilula>
         </div>
 
         <dl
@@ -165,7 +159,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
         <p :if={@config && @config.provider == :sandbox} class="text-sm text-neutral">
           Sandbox: o Courier guarda os e-mails e não envia a ninguém. Veja o conteúdo em <.link
             navigate={~p"/emails?#{[environment_id: @environment.id]}"}
-            class="font-semibold text-primary hover:underline"
+            class="font-semibold texto-marca hover:underline"
           >
             E-mails
           </.link>. Não há eventos de entrega, abertura ou clique.
@@ -201,16 +195,16 @@ defmodule CourierWeb.EnvironmentLive.Show do
         <div
           :if={ChannelConfig.webhook_error(@config)}
           id="inbound-error"
-          class="rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
+          class="rounded-box border border-base-300 border-l-4 border-l-error p-4 text-sm"
         >
           {ChannelConfig.webhook_error(@config)}
         </div>
         <div :if={is_nil(ChannelConfig.webhook_error(@config)) && ChannelConfig.webhook_id(@config)}>
-          <.pill tone={:ok}>
+          <.pilula estado={:ok}>
             Cadastrado no {ChannelConfig.provider_label(@config.provider)} (webhook {ChannelConfig.webhook_id(
               @config
             )})
-          </.pill>
+          </.pilula>
         </div>
 
         <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[180px_minmax(0,1fr)]">
@@ -292,7 +286,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
         <div
           :if={@revealed_secret}
           id="revealed-secret"
-          class="space-y-1 rounded-box border border-warning/40 bg-warning/10 p-4"
+          class="space-y-1 rounded-box border border-base-300 border-l-4 border-l-warning p-4"
         >
           <p class="text-sm font-semibold">
             Segredo de assinatura. Copie agora: ele não será mostrado de novo.
@@ -308,7 +302,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
           </dd>
           <dt :if={@environment.webhook_url} class="font-semibold text-neutral">Eventos</dt>
           <dd :if={@environment.webhook_url}>
-            <span :if={@environment.webhook_events == []} class="text-warning">
+            <span :if={@environment.webhook_events == []} class="texto-atencao">
               Nenhum marcado: nada é enviado.
             </span>
             <span :if={@environment.webhook_events != []}>
@@ -330,6 +324,13 @@ defmodule CourierWeb.EnvironmentLive.Show do
           </.button>
         </div>
       </.card_section>
+
+      <.acoes>
+        <.button navigate={~p"/emails?#{[environment_id: @environment.id]}"}>Ver e-mails</.button>
+        <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}/edit"}>
+          Editar
+        </.button>
+      </.acoes>
     </Layouts.app>
     """
   end

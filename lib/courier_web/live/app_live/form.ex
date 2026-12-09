@@ -73,10 +73,10 @@ defmodule CourierWeb.AppLive.Form do
           <p :if={@live_action == :edit} class="col-span-full mb-2 text-xs text-neutral">
             Identificador <code>{@app.slug}</code>: não muda ao renomear.
           </p>
-          <div class="col-span-full mt-2 flex flex-wrap items-center justify-end gap-2">
+          <.acoes class="col-span-full mt-2">
             <.button navigate={if @app.id, do: ~p"/apps/#{@app}", else: ~p"/apps"}>Cancelar</.button>
             <.button variant="primary" phx-disable-with="Salvando...">Salvar</.button>
-          </div>
+          </.acoes>
         </.form>
       </.card>
     </Layouts.app>

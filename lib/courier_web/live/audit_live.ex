@@ -19,7 +19,7 @@ defmodule CourierWeb.AuditLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:audit}>
       <.header>
         Auditoria
         <:subtitle>
@@ -27,7 +27,9 @@ defmodule CourierWeb.AuditLive do
         </:subtitle>
       </.header>
 
-      <.empty_state :if={@logs == []} title="Nada registrado ainda." />
+      <.empty_state :if={@logs == []} icon="ti-lock-search" title="Nada registrado ainda.">
+        Cada ação feita pelo MCP e cada conexão autorizada ou revogada entra aqui.
+      </.empty_state>
 
       <.card :if={@logs != []} id="audit-logs">
         <div

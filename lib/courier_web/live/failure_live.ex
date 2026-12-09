@@ -11,12 +11,7 @@ defmodule CourierWeb.FailureLive do
     {"12m", :months_12, "12 meses"}
   ]
   @page 50
-  @badges %{
-    failed: "badge-error",
-    not_found: "badge-warning",
-    bounced: "badge-neutral",
-    spam: "badge-info"
-  }
+  @estados %{failed: :erro, not_found: :atencao, bounced: :neutro, spam: :info}
 
   @types [
     {"failed", :failed, "Com erro", "text-error"},
@@ -93,7 +88,7 @@ defmodule CourierWeb.FailureLive do
   defp type_label(type),
     do: Enum.find_value(@types, fn {_, atom, label, _} -> atom == type && label end)
 
-  defp badge_class(type), do: Map.fetch!(@badges, type)
+  defp estado(type), do: Map.fetch!(@estados, type)
 
   defp chip_params(params, nil), do: Map.delete(params, "type")
   defp chip_params(params, key), do: Map.put(params, "type", key)
@@ -111,44 +106,32 @@ defmodule CourierWeb.FailureLive do
       <.header>
         Falhas
         <:subtitle>E-mails que não chegaram ao destinatário</:subtitle>
-        <:actions>
-          <div
-            role="group"
-            aria-label="Período"
-            class="flex gap-0.5 rounded-box border border-base-300 bg-base-100 p-[3px]"
-          >
-            <.link
-              :for={{code, _period, label} <- @periods}
-              patch={~p"/falhas?#{Map.put(@params, "period", code)}"}
-              aria-current={code == @period && "true"}
-              class={[
-                "flex h-[30px] items-center rounded-field px-3.5 text-[13px] font-semibold",
-                if(code == @period,
-                  do: "bg-primary text-primary-content",
-                  else: "text-neutral hover:bg-base-200"
-                )
-              ]}
-            >
-              {label}
-            </.link>
-          </div>
-        </:actions>
       </.header>
+
+      <.segmentos label="Período">
+        <:item
+          :for={{code, _period, label} <- @periods}
+          patch={~p"/falhas?#{Map.put(@params, "period", code)}"}
+          active={code == @period}
+        >
+          {label}
+        </:item>
+      </.segmentos>
 
       <nav aria-label="Tipo de falha" class="flex flex-wrap gap-2">
         <.link
           patch={~p"/falhas?#{chip_params(@params, nil)}"}
           aria-current={is_nil(@type) && "true"}
           class={[
-            "flex h-8 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold",
+            "flex h-8 items-center gap-2 rounded-full border px-3 text-sm",
             if(is_nil(@type),
-              do: "border-primary bg-primary text-primary-content",
-              else: "border-base-300 bg-base-100"
+              do: "border-accent bg-accent/12 font-bold",
+              else: "border-base-300 bg-base-100 font-semibold"
             )
           ]}
         >
           Todas
-          <span class="tabular font-medium opacity-80">
+          <span class="tabular text-xs text-neutral">
             {Format.number(Enum.sum(Map.values(@counts)))}
           </span>
         </.link>
@@ -158,16 +141,16 @@ defmodule CourierWeb.FailureLive do
           patch={~p"/falhas?#{chip_params(@params, key)}"}
           aria-current={@type == key && "true"}
           class={[
-            "flex h-8 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold",
+            "flex h-8 items-center gap-2 rounded-full border px-3 text-sm",
             if(@type == key,
-              do: "border-primary bg-primary text-primary-content",
-              else: "border-base-300 bg-base-100"
+              do: "border-accent bg-accent/12 font-bold",
+              else: "border-base-300 bg-base-100 font-semibold"
             )
           ]}
         >
-          <span class={["size-2 rounded-full bg-current", @type != key && class]} />
+          <span class={["size-2 rounded-full bg-current", class]} />
           {label}
-          <span class="tabular font-medium opacity-80">
+          <span class="tabular text-xs text-neutral">
             {Format.number(Map.fetch!(@counts, atom))}
           </span>
         </.link>
@@ -204,7 +187,7 @@ defmodule CourierWeb.FailureLive do
         </.form>
       </.card>
 
-      <.empty_state :if={@failures == []} title="Nenhuma falha no período.">
+      <.empty_state :if={@failures == []} icon="ti-mail-check" title="Nenhuma falha no período.">
         Mude o período ou os filtros para ver outras falhas.
       </.empty_state>
 
@@ -215,11 +198,8 @@ defmodule CourierWeb.FailureLive do
           navigate={~p"/emails/#{f.email}"}
           class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-base-300 px-4 py-2.5 first:border-t-0 hover:bg-base-200"
         >
-          <span class={[
-            "badge badge-soft badge-sm w-32 justify-start gap-1.5 font-semibold",
-            badge_class(f.type)
-          ]}>
-            <span class="size-1.5 rounded-full bg-current" />{type_label(f.type)}
+          <span class="w-32 shrink-0">
+            <.pilula estado={estado(f.type)}>{type_label(f.type)}</.pilula>
           </span>
           <span class="flex min-w-0 flex-[1_1_260px] flex-col">
             <span class="truncate text-sm font-semibold">{f.email.subject}</span>
@@ -233,7 +213,7 @@ defmodule CourierWeb.FailureLive do
           <span class="tabular text-xs whitespace-nowrap text-neutral">
             {Format.short_datetime(f.at)}
           </span>
-          <.icon name="hero-chevron-right" class="size-4 text-neutral" />
+          <.icon name="ti-chevron-right" class="size-4 text-neutral" />
         </.link>
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 px-4 py-3">
           <span class="tabular text-xs text-neutral">

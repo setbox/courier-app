@@ -8,33 +8,28 @@ defmodule CourierWeb.AuthLayout do
     ~H"""
     <div class="grid min-h-screen bg-base-100 lg:grid-cols-[30fr_70fr]">
       <div class="flex items-center justify-center px-4 py-10">
-        <div class="w-full max-w-sm space-y-8">
-          <.link navigate={~p"/"} class="flex items-center gap-2.5">
-            <img src={~p"/images/logo.svg"} alt="" class="h-7 w-auto" />
-            <span class="text-xl font-bold">Courier</span>
+        <div class="w-full max-w-sm space-y-6">
+          <.link navigate={~p"/"} class="flex w-fit items-center gap-2 text-lg font-semibold">
+            <.simbolo class="h-6 w-5" /> Courier
           </.link>
 
           {render_slot(@inner_block)}
         </div>
       </div>
 
-      <div class="relative hidden overflow-hidden bg-base-200 lg:block" aria-hidden="true">
-        <picture>
-          <source
-            type="image/webp"
-            srcset={"#{~p"/images/courier-1100.webp"} 1100w, #{~p"/images/courier-1600.webp"} 1600w"}
-            sizes="70vw"
-          />
-          <img
-            src={~p"/images/courier-1600.jpg"}
-            srcset={"#{~p"/images/courier-1100.jpg"} 1100w, #{~p"/images/courier-1600.jpg"} 1600w"}
-            sizes="70vw"
-            alt=""
-            class="absolute inset-0 size-full object-cover"
-          />
-        </picture>
-
-        <div class="absolute inset-0 hidden bg-base-100/40 [[data-theme=dark]_&]:block"></div>
+      <div
+        class="relative hidden overflow-hidden bg-[#111111] text-white dark:border-l dark:border-[#2E2E2E] lg:flex lg:items-end"
+        aria-hidden="true"
+      >
+        <.simbolo class="absolute -top-28 -right-24 h-[36rem] w-auto" />
+        <div class="relative max-w-xl space-y-4 p-16">
+          <p class="font-display text-5xl leading-tight font-semibold [text-wrap:balance]">
+            Todo e-mail dos sistemas da Setbox passa por aqui.
+          </p>
+          <p class="text-lg text-[#A8A8A8]">
+            Envio por API, entrega pelo provider de cada ambiente e o evento de volta para a aplicação.
+          </p>
+        </div>
       </div>
     </div>
 
@@ -46,13 +41,13 @@ defmodule CourierWeb.AuthLayout do
     assigns = assign(assigns, :configured, Courier.Connectors.Portal.configured?())
 
     ~H"""
-    <a :if={@configured} href={~p"/auth/portal"} class="btn btn-primary w-full">
+    <a :if={@configured} href={~p"/auth/portal"} class="btn btn-sm btn-primary w-full">
       Entrar pelo portal da Setbox
     </a>
     <p
       :if={!@configured}
       id="portal-unavailable"
-      class="rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
+      class="rounded-box border border-base-300 border-l-4 border-l-error p-4 text-sm"
     >
       A entrada pelo portal não está configurada. Defina PORTAL_PUBLIC_KEY.
     </p>

@@ -34,7 +34,7 @@ defmodule CourierWeb.ProviderLive.Index do
             <p class="text-xs text-neutral">{ChannelConfig.provider_description(provider)}</p>
           </div>
           <span class="text-sm text-neutral">{environment_count(@counts[provider])}</span>
-          <.icon name="hero-chevron-right" class="size-5 text-neutral" />
+          <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>
     </Layouts.app>

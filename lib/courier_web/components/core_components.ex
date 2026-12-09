@@ -19,7 +19,7 @@ defmodule CourierWeb.CoreComponents do
       we build on. You will use it for layout, sizing, flexbox, grid, and
       spacing.
 
-    * [Heroicons](https://heroicons.com) - see `icon/1` for usage.
+    * [Tabler Icons](https://tabler.io/icons) - see `icon/1` for usage.
 
     * [Phoenix.Component](https://hexdocs.pm/phoenix_live_view/Phoenix.Component.html) -
       the component system used by Phoenix. Some components, such as `<.link>`
@@ -59,28 +59,32 @@ defmodule CourierWeb.CoreComponents do
     >
       <div class={[
         "alert w-80 sm:w-96 max-w-80 sm:max-w-96 text-wrap",
-        "border-transparent shadow-lg backdrop-blur-md",
-        flash_colors(@kind)
+        "border border-base-300 border-l-4 bg-base-100 text-base-content",
+        flash_border(@kind)
       ]}>
-        <.icon :if={@kind == :info} name="hero-check-circle" class="size-5 shrink-0" />
-        <.icon :if={@kind == :warning} name="hero-exclamation-triangle" class="size-5 shrink-0" />
-        <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5 shrink-0" />
+        <.icon :if={@kind == :info} name="ti-circle-check" class="size-5 shrink-0 text-success" />
+        <.icon
+          :if={@kind == :warning}
+          name="ti-alert-triangle"
+          class="size-5 shrink-0 text-warning"
+        />
+        <.icon :if={@kind == :error} name="ti-alert-circle" class="size-5 shrink-0 text-error" />
         <div>
           <p :if={@title} class="font-semibold">{@title}</p>
           <p>{msg}</p>
         </div>
         <div class="flex-1" />
         <button type="button" class="group self-start cursor-pointer" aria-label="Fechar">
-          <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
+          <.icon name="ti-x" class="size-5 opacity-40 group-hover:opacity-70" />
         </button>
       </div>
     </div>
     """
   end
 
-  defp flash_colors(:info), do: "bg-[#1F7A45]/75 text-white"
-  defp flash_colors(:warning), do: "bg-[#E2B23A]/80 text-[#3D2E06]"
-  defp flash_colors(:error), do: "bg-[#AF0914]/70 text-white"
+  defp flash_border(:info), do: "border-l-success"
+  defp flash_border(:warning), do: "border-l-warning"
+  defp flash_border(:error), do: "border-l-error"
 
   @doc """
   Renders a button with navigation support.
@@ -93,15 +97,19 @@ defmodule CourierWeb.CoreComponents do
   """
   attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
   attr :class, :string
-  attr :variant, :string, values: ~w(primary)
+  attr :variant, :string, values: ~w(primary destrutivo)
   slot :inner_block, required: true
 
   def button(%{rest: rest} = assigns) do
-    variants = %{"primary" => "btn-primary", nil => "btn-primary btn-soft"}
+    variants = %{
+      "primary" => "btn-primary",
+      "destrutivo" => "btn-destrutivo",
+      nil => "border border-current/40 bg-transparent text-current hover:bg-current/10"
+    }
 
     assigns =
       assign_new(assigns, :class, fn ->
-        ["btn", Map.fetch!(variants, assigns[:variant])]
+        ["btn btn-sm", Map.fetch!(variants, assigns[:variant])]
       end)
 
     if rest[:href] || rest[:navigate] || rest[:patch] do
@@ -276,7 +284,7 @@ defmodule CourierWeb.CoreComponents do
   defp error(assigns) do
     ~H"""
     <p class="mt-1.5 flex gap-2 items-center text-sm text-error">
-      <.icon name="hero-exclamation-circle" class="size-5" />
+      <.icon name="ti-alert-circle" class="size-5" />
       {render_slot(@inner_block)}
     </p>
     """
@@ -287,20 +295,20 @@ defmodule CourierWeb.CoreComponents do
   """
   slot :inner_block, required: true
   slot :subtitle
-  slot :actions
+  slot :novo
 
   def header(assigns) do
     ~H"""
-    <header class={[@actions != [] && "flex flex-wrap items-end justify-between gap-4"]}>
-      <div class="space-y-1">
-        <h1 class="text-xl leading-tight font-semibold">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="text-lg leading-8 font-semibold">
           {render_slot(@inner_block)}
         </h1>
-        <p :if={@subtitle != []} class="text-sm text-neutral">
+        <p :if={@subtitle != []} class="text-sm text-base-content/70">
           {render_slot(@subtitle)}
         </p>
       </div>
-      <div class="flex flex-none flex-wrap gap-2">{render_slot(@actions)}</div>
+      <div :if={@novo != []} class="flex-none">{render_slot(@novo)}</div>
     </header>
     """
   end
@@ -326,6 +334,7 @@ defmodule CourierWeb.CoreComponents do
 
   slot :col, required: true do
     attr :label, :string
+    attr :numeric, :boolean
   end
 
   slot :action, doc: "the slot for showing user actions in the last table column"
@@ -337,34 +346,36 @@ defmodule CourierWeb.CoreComponents do
       end
 
     ~H"""
-    <table class="table table-zebra">
-      <thead>
-        <tr>
-          <th :for={col <- @col}>{col[:label]}</th>
-          <th :if={@action != []}>
-            <span class="sr-only">Ações</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody id={@id} phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}>
-        <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
-          <td
-            :for={col <- @col}
-            phx-click={@row_click && @row_click.(row)}
-            class={@row_click && "hover:cursor-pointer"}
-          >
-            {render_slot(col, @row_item.(row))}
-          </td>
-          <td :if={@action != []} class="w-0 font-semibold">
-            <div class="flex gap-4">
-              <%= for action <- @action do %>
-                {render_slot(action, @row_item.(row))}
-              <% end %>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="w-full overflow-x-auto">
+      <table class="table table-zebra">
+        <thead>
+          <tr>
+            <th :for={col <- @col} class={[col[:numeric] && "text-right"]}>{col[:label]}</th>
+            <th :if={@action != []}>
+              <span class="sr-only">Ações</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody id={@id} phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}>
+          <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
+            <td
+              :for={col <- @col}
+              phx-click={@row_click && @row_click.(row)}
+              class={[@row_click && "hover:cursor-pointer", col[:numeric] && "tabular text-right"]}
+            >
+              {render_slot(col, @row_item.(row))}
+            </td>
+            <td :if={@action != []} class="w-0 whitespace-nowrap text-right font-semibold">
+              <div class="flex justify-end gap-4">
+                <%= for action <- @action do %>
+                  {render_slot(action, @row_item.(row))}
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     """
   end
 
@@ -396,27 +407,15 @@ defmodule CourierWeb.CoreComponents do
   end
 
   @doc """
-  Renders a [Heroicon](https://heroicons.com).
+  Renders a [Tabler icon](https://tabler.io/icons), bundled into app.css by
+  the plugin in `assets/vendor/tabler.js`.
 
-  Heroicons come in three styles – outline, solid, and mini.
-  By default, the outline style is used, but solid and mini may
-  be applied by using the `-solid` and `-mini` suffix.
-
-  You can customize the size and colors of the icons by setting
-  width, height, and background color classes.
-
-  Icons are extracted from the `deps/heroicons` directory and bundled within
-  your compiled app.css by the plugin in `assets/vendor/heroicons.js`.
-
-  ## Examples
-
-      <.icon name="hero-x-mark" />
-      <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
+      <.icon name="ti-x" />
   """
   attr :name, :string, required: true
   attr :class, :string, default: "size-4"
 
-  def icon(%{name: "hero-" <> _} = assigns) do
+  def icon(%{name: "ti-" <> _} = assigns) do
     ~H"""
     <span class={[@name, @class]} />
     """

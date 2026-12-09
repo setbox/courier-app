@@ -18,13 +18,13 @@ defmodule CourierWeb.AppLive.Index do
       <.header>
         Aplicações
         <:subtitle>Cada aplicação é um sistema que envia mensagens pelo Courier.</:subtitle>
-        <:actions>
+        <:novo>
           <.button variant="primary" navigate={~p"/apps/new"}>Nova aplicação</.button>
-        </:actions>
+        </:novo>
       </.header>
 
-      <.empty_state :if={@apps == []} title="Nenhuma aplicação cadastrada.">
-        Crie a primeira para cadastrar os ambientes e gerar o token de envio.
+      <.empty_state :if={@apps == []} icon="ti-apps" title="Nenhuma aplicação cadastrada.">
+        Use Nova aplicação para cadastrar a primeira, com os ambientes e o token de envio.
       </.empty_state>
 
       <.card :if={@apps != []} id="apps">
@@ -39,7 +39,7 @@ defmodule CourierWeb.AppLive.Index do
             <p class="text-xs text-neutral"><code>{app.slug}</code></p>
           </div>
           <span class="text-sm text-neutral">{environment_names(app)}</span>
-          <.icon name="hero-chevron-right" class="size-5 text-neutral" />
+          <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>
     </Layouts.app>
