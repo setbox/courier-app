@@ -40,6 +40,11 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   outra não muda a que está em uso. Vale para os e-mails novos e para os da fila, inclusive os que
   estão tentando de novo. Os eventos do provider anterior continuam chegando, porque cada webhook
   confere a senha da sua própria configuração. A troca automática em caso de falha fica para depois.
+- **Excluir ambiente** (2026-12-11). Sem nenhum e-mail, estatística diária ou descadastro, o ambiente é
+  apagado com as configurações de provider. Com histórico, a exclusão é lógica (`environments.deleted_at`):
+  o token para de valer e ele some das telas, dos filtros e do MCP, mas os e-mails, as falhas e as
+  contagens do Painel continuam. Os e-mails da fila ainda saem e os eventos do provider ainda são
+  gravados. O slug fica livre para um ambiente novo. Não há tela para restaurar. Exclusão lógica usa sempre a coluna `deleted_at`.
 - **Menu Providers é só visão** (2026-11-19): lista os providers e os ambientes que usam cada um.
   A credencial continua por ambiente; não há conta de provider compartilhada.
 - **Credencial do provider cifrada com Cloak** (`Courier.Vault`, chave em `CLOAK_KEY`). A tela mostra
@@ -158,7 +163,7 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
 - **Ferramentas de consulta**: `get_dashboard`, `list_failures`, `list_emails`, `get_email`, `list_apps`,
   `get_app`, `get_environment`, `list_providers`, `list_unsubscribes`, `search_audit`.
 - **Ações com confirmação e motivo** (formulário do cliente MCP, ou `reason` e `confirm: true`):
-  `send_test_email`, `redeliver_webhook`, `create_app`, `create_environment`, `update_recipient_lists`,
+  `send_test_email`, `redeliver_webhook`, `create_app`, `create_environment`, `delete_environment`, `update_recipient_lists`,
   `remove_unsubscribe`, `configure_email` (só Sandbox) e `generate_client_token`. Cada uma grava em `audit_logs` (ferramenta, ação, motivo, parâmetros), visível
   em "Auditoria".
 - **Chave de provider e segredo de webhook não passam pelo MCP**, porque o que passa por ele fica no

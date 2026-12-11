@@ -2,6 +2,7 @@ defmodule CourierWeb.EmailLive.Index do
   use CourierWeb, :live_view
 
   alias Courier.Core.{Apps, Emails}
+  alias Courier.Core.Apps.Environment
   alias CourierWeb.Format
 
   @filters ~w(app_id environment_id status to from_date to_date hide_local)
@@ -11,7 +12,7 @@ defmodule CourierWeb.EmailLive.Index do
     {:ok,
      socket
      |> assign(:page_title, "E-mails")
-     |> assign(:environments, Apps.list_environments())}
+     |> assign(:environments, Apps.list_environments_with_deleted())}
   end
 
   @impl true
@@ -75,7 +76,9 @@ defmodule CourierWeb.EmailLive.Index do
   end
 
   defp environment_options(environments, app_id) do
-    environments = Enum.filter(environments, &(&1.app_id == app_id))
+    environments =
+      Enum.filter(environments, &(&1.app_id == app_id and not Environment.deleted?(&1)))
+
     [{"Todos os ambientes", ""} | Enum.map(environments, &{&1.name, &1.id})]
   end
 

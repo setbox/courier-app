@@ -193,4 +193,44 @@ defmodule CourierWeb.EnvironmentLiveTest do
     assert html =~ "https://app.test/other"
     refute html =~ "whsec_"
   end
+
+  test "deletes the environment without history", %{conn: conn, environment: environment} do
+    {:ok, lv, _html} = live(conn, env_path(environment))
+
+    {:ok, _lv, html} =
+      lv
+      |> element("#delete-environment")
+      |> render_click()
+      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
+
+    assert html =~ "Ambiente excluído."
+    refute Apps.get_environment_with_deleted(environment.id)
+  end
+
+  test "soft deletes the environment with emails and keeps the history", %{conn: conn} do
+    {environment, _token} = configured_environment_fixture()
+    email = email_fixture(environment)
+    {:ok, _} = Courier.Core.Emails.mark_sent(email, "pm-deleted", :postmark)
+    {:ok, lv, _html} = live(conn, env_path(environment))
+
+    {:ok, lv, html} =
+      lv
+      |> element("#delete-environment")
+      |> render_click()
+      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
+
+    assert html =~ "O histórico e as contagens continuam."
+    refute has_element?(lv, "#environment-#{environment.id}")
+
+    {:ok, lv, _html} = live(conn, ~p"/emails?#{[app_id: environment.app_id]}")
+    assert has_element?(lv, "#email-#{email.id}")
+    refute has_element?(lv, "option[value='#{environment.id}']")
+
+    {:ok, lv, _html} = live(conn, ~p"/?#{[app_id: environment.app_id]}")
+    assert has_element?(lv, "option[value='#{environment.app_id}'][selected]")
+    refute has_element?(lv, "option[value='#{environment.id}']")
+    assert has_element?(lv, "#kpis .tabular", "1")
+
+    assert_raise Ecto.NoResultsError, fn -> live(conn, env_path(environment)) end
+  end
 end

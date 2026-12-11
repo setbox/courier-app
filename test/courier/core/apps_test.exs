@@ -23,6 +23,56 @@ defmodule Courier.Core.AppsTest do
     end
   end
 
+  describe "deleting an environment" do
+    test "removes it with its configs when nothing was sent" do
+      {environment, token} = configured_environment_fixture()
+
+      assert {:ok, :removed} = Apps.delete_environment(environment)
+      refute Apps.get_environment_with_deleted(environment.id)
+      refute Apps.get_environment_by_client_token(token)
+      assert Apps.list_email_configs(environment) == []
+    end
+
+    test "soft deletes it when there are emails and hides it" do
+      {environment, token} = configured_environment_fixture()
+      email = email_fixture(environment)
+
+      assert {:ok, :soft_deleted} = Apps.delete_environment(environment)
+      assert Courier.Core.Emails.get_email!(email.id).environment.id == environment.id
+      assert Apps.get_environment_with_deleted(environment.id).deleted_at
+
+      refute Apps.get_environment(environment.id)
+      refute Apps.get_environment_by_client_token(token)
+      assert Apps.get_app!(environment.app_id).environments == []
+      refute environment.id in Enum.map(Apps.list_environments(), & &1.id)
+      refute environment.id in Enum.map(Apps.list_environments_using(:postmark), & &1.id)
+
+      assert {:ok, _} = Apps.create_environment(environment.app, %{name: environment.name})
+    end
+
+    test "soft deletes it when only the daily stats or the unsubscribes remain" do
+      with_stats = environment_fixture()
+
+      Repo.insert!(%Courier.Core.Stats.DailyStat{
+        day: ~D[2026-01-01],
+        environment_id: with_stats.id,
+        provider: :postmark,
+        category: :transactional,
+        sent: 3
+      })
+
+      with_unsubscribe = environment_fixture()
+
+      Repo.insert!(%Courier.Core.Unsubscribes.Suppression{
+        environment_id: with_unsubscribe.id,
+        address: "ana@exemplo.com.br"
+      })
+
+      assert {:ok, :soft_deleted} = Apps.delete_environment(with_stats)
+      assert {:ok, :soft_deleted} = Apps.delete_environment(with_unsubscribe)
+    end
+  end
+
   describe "client token" do
     test "stores only the hash and finds the environment by the token" do
       environment = environment_fixture()

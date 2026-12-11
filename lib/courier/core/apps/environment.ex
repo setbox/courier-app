@@ -33,12 +33,15 @@ defmodule Courier.Core.Apps.Environment do
 
     field :allowed_recipients, {:array, :string}, default: []
     field :blocked_recipients, {:array, :string}, default: []
+    field :deleted_at, :utc_datetime
 
     belongs_to :app, App
     has_many :channel_configs, ChannelConfig
 
     timestamps(type: :utc_datetime)
   end
+
+  def deleted?(%__MODULE__{deleted_at: deleted_at}), do: not is_nil(deleted_at)
 
   def local_slug, do: @local_slug
 

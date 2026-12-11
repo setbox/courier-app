@@ -7,7 +7,7 @@ defmodule CourierWeb.BrevoWebhookController do
   alias CourierWeb.InboundAuth
 
   def create(conn, %{"environment_id" => environment_id} = params) do
-    with %{} = environment <- Apps.get_environment(environment_id),
+    with %{} = environment <- Apps.get_environment_with_deleted(environment_id),
          %{} = config <- Apps.email_config(environment, :brevo),
          :ok <- InboundAuth.authenticate(conn, config) do
       case Emails.apply_brevo_event(environment, Map.delete(params, "environment_id")) do

@@ -124,6 +124,37 @@ defmodule Courier.MCP.ToolsTest do
     assert email.id
   end
 
+  test "deletes an environment, keeping the history when there is any", %{
+    frame: frame,
+    environment: environment,
+    email: email
+  } do
+    confirm = &Map.merge(&1, %{reason: "não usa mais", confirm: true})
+    empty = environment_fixture()
+
+    assert {:error, message} = call(Tools.DeleteEnvironment, %{environment_id: empty.id}, frame)
+    assert message =~ "motivo"
+    assert Courier.Core.Apps.get_environment(empty.id)
+
+    assert {:ok, %{"resultado" => "removido"}} =
+             call(Tools.DeleteEnvironment, confirm.(%{environment_id: empty.id}), frame)
+
+    refute Courier.Core.Apps.get_environment_with_deleted(empty.id)
+
+    params = confirm.(%{environment_id: environment.id})
+
+    assert {:ok, %{"resultado" => "excluido_com_historico"}} =
+             call(Tools.DeleteEnvironment, params, frame)
+
+    assert {:ok, %{"emails" => [%{"id" => id}]}} =
+             call(Tools.ListEmails, %{environment_id: environment.id}, frame)
+
+    assert id == email.id
+    assert {:ok, %{"ambientes" => []}} = call(Tools.GetApp, %{app_id: environment.app_id}, frame)
+
+    assert {:error, "Ambiente não encontrado."} = call(Tools.DeleteEnvironment, params, frame)
+  end
+
   test "configures the sandbox and generates a working token", %{frame: frame, user: user} do
     {:ok, app} = Courier.Core.Apps.create_app(%{name: "PJPark"})
     {:ok, env} = Courier.Core.Apps.create_environment(app, %{name: "local"})

@@ -24,6 +24,7 @@ defmodule Courier.MCP.Server do
   component(Tools.RedeliverWebhook)
   component(Tools.CreateApp)
   component(Tools.CreateEnvironment)
+  component(Tools.DeleteEnvironment)
   component(Tools.UpdateRecipientLists)
   component(Tools.RemoveUnsubscribe)
   component(Tools.ConfigureEmail)

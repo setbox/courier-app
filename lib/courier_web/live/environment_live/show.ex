@@ -65,6 +65,18 @@ defmodule CourierWeb.EnvironmentLive.Show do
      |> assign(:revealed_secret, secret)}
   end
 
+  def handle_event("delete", _params, socket) do
+    app = socket.assigns.environment.app
+
+    message =
+      case Apps.delete_environment(socket.assigns.environment) do
+        {:ok, :removed} -> "Ambiente excluído."
+        {:ok, :soft_deleted} -> "Ambiente excluído. O histórico e as contagens continuam."
+      end
+
+    {:noreply, socket |> put_flash(:info, message) |> push_navigate(to: ~p"/apps/#{app}")}
+  end
+
   defp assign_configs(socket),
     do: assign(socket, :configs, Apps.list_email_configs(socket.assigns.environment))
 
@@ -310,6 +322,19 @@ defmodule CourierWeb.EnvironmentLive.Show do
           </ul>
         </div>
       </.card_section>
+
+      <.acoes>
+        <:destrutiva>
+          <.button
+            id="delete-environment"
+            variant="destrutivo"
+            phx-click="delete"
+            data-confirm="O token deixa de funcionar agora e o ambiente sai das telas, sem volta. Se já houve envio, o histórico e as contagens continuam. Excluir?"
+          >
+            Excluir
+          </.button>
+        </:destrutiva>
+      </.acoes>
     </Layouts.app>
     """
   end

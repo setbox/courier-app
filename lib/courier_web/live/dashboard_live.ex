@@ -38,7 +38,7 @@ defmodule CourierWeb.DashboardLive do
     {:ok,
      socket
      |> assign(:page_title, "Painel")
-     |> assign(:all_environments, Apps.list_environments())
+     |> assign(:all_environments, Apps.list_environments_with_deleted())
      |> assign(:environments, charted_environments())
      |> assign(:hidden, MapSet.new())}
   end
@@ -48,7 +48,12 @@ defmodule CourierWeb.DashboardLive do
     {code, period, _label} = List.keyfind(@periods, params["period"], 0, Enum.at(@periods, 1))
 
     app_id = blank_to_nil(params["app_id"])
-    environments = Enum.filter(socket.assigns.environments, &(&1.app_id == app_id))
+
+    environments =
+      Enum.filter(
+        socket.assigns.environments,
+        &(&1.app_id == app_id and not Environment.deleted?(&1))
+      )
 
     environment_id =
       Enum.find_value(environments, &(&1.id == params["environment_id"] && &1.id))

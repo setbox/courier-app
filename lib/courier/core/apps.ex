@@ -3,18 +3,27 @@ defmodule Courier.Core.Apps do
 
   alias Courier.Connectors.{Brevo, Postmark}
   alias Courier.Core.Apps.{App, ChannelConfig, Environment}
+  alias Courier.Core.Emails.Email
+  alias Courier.Core.Stats.DailyStat
   alias Courier.Core.Tokens
+  alias Courier.Core.Unsubscribes.Suppression
   alias Courier.Repo
 
   def list_apps do
     Repo.all(
       from a in App,
         order_by: [asc: a.name],
-        preload: [environments: ^from(e in Environment, order_by: [asc: e.name])]
+        preload: [environments: ^active_environments()]
     )
   end
 
-  def list_environments do
+  defp active_environments,
+    do: from(e in Environment, where: is_nil(e.deleted_at), order_by: [asc: e.name])
+
+  def list_environments,
+    do: Enum.reject(list_environments_with_deleted(), &Environment.deleted?/1)
+
+  def list_environments_with_deleted do
     Repo.all(
       from e in Environment,
         join: a in assoc(e, :app),
@@ -26,7 +35,8 @@ defmodule Courier.Core.Apps do
   def count_environments_by_provider do
     Repo.all(
       from c in ChannelConfig,
-        where: c.channel == :email and c.active,
+        join: e in assoc(c, :environment),
+        where: c.channel == :email and c.active and is_nil(e.deleted_at),
         group_by: c.provider,
         select: {c.provider, count(c.id)}
     )
@@ -51,7 +61,7 @@ defmodule Courier.Core.Apps do
         join: c in ChannelConfig,
         on: c.environment_id == e.id and c.channel == :email and c.active,
         join: a in assoc(e, :app),
-        where: c.provider == ^provider,
+        where: c.provider == ^provider and is_nil(e.deleted_at),
         order_by: [asc: a.name, asc: e.name],
         preload: [app: a]
     )
@@ -60,7 +70,7 @@ defmodule Courier.Core.Apps do
   def get_app!(id) do
     App
     |> Repo.get!(id)
-    |> Repo.preload(environments: from(e in Environment, order_by: [asc: e.name]))
+    |> Repo.preload(environments: active_environments())
   end
 
   def change_app(%App{} = app, attrs \\ %{}), do: App.changeset(app, attrs)
@@ -79,12 +89,19 @@ defmodule Courier.Core.Apps do
 
   def get_environment!(app_id, id) do
     Environment
-    |> where(app_id: ^app_id)
+    |> where([e], e.app_id == ^app_id and is_nil(e.deleted_at))
     |> Repo.get!(id)
     |> Repo.preload(:app)
   end
 
   def get_environment(id) do
+    case get_environment_with_deleted(id) do
+      %Environment{deleted_at: nil} = environment -> environment
+      _ -> nil
+    end
+  end
+
+  def get_environment_with_deleted(id) do
     case Ecto.UUID.cast(id) do
       {:ok, uuid} -> Environment |> Repo.get(uuid) |> Repo.preload(:app)
       :error -> nil
@@ -106,6 +123,32 @@ defmodule Courier.Core.Apps do
     |> Repo.update()
   end
 
+  def delete_environment(%Environment{id: id}) do
+    Repo.transact(fn ->
+      environment = Repo.one!(from e in Environment, where: e.id == ^id, lock: "FOR UPDATE")
+
+      if environment_history?(id),
+        do: soft_delete_environment(environment),
+        else: remove_environment(environment)
+    end)
+  end
+
+  defp environment_history?(id) do
+    Enum.any?(
+      [Email, DailyStat, Suppression],
+      &Repo.exists?(from r in &1, where: r.environment_id == ^id)
+    )
+  end
+
+  defp soft_delete_environment(environment) do
+    changeset = Ecto.Changeset.change(environment, deleted_at: DateTime.utc_now(:second))
+    with {:ok, _environment} <- Repo.update(changeset), do: {:ok, :soft_deleted}
+  end
+
+  defp remove_environment(environment) do
+    with {:ok, _environment} <- Repo.delete(environment), do: {:ok, :removed}
+  end
+
   def regenerate_client_token(%Environment{} = environment) do
     token = Tokens.generate_client_token()
 
@@ -124,7 +167,7 @@ defmodule Courier.Core.Apps do
 
   def get_environment_by_client_token(token) do
     if Tokens.client_token?(token) do
-      Environment
+      active_environments()
       |> Repo.get_by(client_token_hash: Tokens.hash(token))
       |> Repo.preload(:app)
     end
