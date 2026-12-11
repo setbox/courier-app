@@ -3,7 +3,10 @@ defmodule CourierWeb.AppLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, :page_title, "Aplicações")}
+    case socket.assigns.nav_apps do
+      [app | _] -> {:ok, push_navigate(socket, to: ~p"/apps/#{app}")}
+      [] -> {:ok, assign(socket, :page_title, "Aplicações")}
+    end
   end
 
   @impl true
@@ -23,31 +26,10 @@ defmodule CourierWeb.AppLive.Index do
         </:novo>
       </.header>
 
-      <.empty_state :if={@nav_apps == []} icon="ti-apps" title="Nenhuma aplicação cadastrada.">
+      <.empty_state icon="ti-apps" title="Nenhuma aplicação cadastrada.">
         Use Nova aplicação para cadastrar a primeira, com os ambientes e o token de envio.
       </.empty_state>
-
-      <.card :if={@nav_apps != []} id="apps">
-        <.link
-          :for={app <- @nav_apps}
-          id={"app-#{app.id}"}
-          navigate={~p"/apps/#{app}"}
-          class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-base-300 px-4 py-2.5 first:border-t-0 hover:bg-base-200"
-        >
-          <div class="min-w-0 flex-[1_1_320px] space-y-0.5">
-            <span class="text-sm font-semibold">{app.name}</span>
-            <p class="text-xs text-neutral"><code>{app.slug}</code></p>
-          </div>
-          <span class="text-sm text-neutral">{environment_names(app)}</span>
-          <.icon name="ti-chevron-right" class="size-5 text-neutral" />
-        </.link>
-      </.card>
     </Layouts.app>
     """
   end
-
-  defp environment_names(%{environments: []}), do: "nenhum ambiente"
-
-  defp environment_names(%{environments: environments}),
-    do: Enum.map_join(environments, ", ", & &1.name)
 end

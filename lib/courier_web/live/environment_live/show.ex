@@ -132,16 +132,14 @@ defmodule CourierWeb.EnvironmentLive.Show do
           Ambiente <code>{@environment.slug}</code> de {@environment.app.name}
         </:subtitle>
         <:novo>
-          <div class="flex flex-wrap gap-2">
-            <.button navigate={
-              ~p"/apps/#{@environment.app}/emails?#{[environment_id: @environment.id]}"
-            }>
-              Ver e-mails
-            </.button>
-            <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}/edit"}>
-              Editar
-            </.button>
-          </div>
+          <.button navigate={
+            ~p"/apps/#{@environment.app}/emails?#{[environment_id: @environment.id]}"
+          }>
+            Ver e-mails
+          </.button>
+          <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}/edit"}>
+            Editar
+          </.button>
         </:novo>
       </.header>
 

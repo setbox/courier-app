@@ -27,6 +27,7 @@ defmodule CourierWeb.AppLive.Show do
     >
       <.app_header app={@app} aba={:environments}>
         <:novo>
+          <.button navigate={~p"/apps/#{@app}/edit"}>Editar</.button>
           <.button variant="primary" navigate={~p"/apps/#{@app}/environments/new"}>
             Novo ambiente
           </.button>
@@ -53,10 +54,6 @@ defmodule CourierWeb.AppLive.Show do
           <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>
-
-      <.acoes>
-        <.button navigate={~p"/apps/#{@app}/edit"}>Editar</.button>
-      </.acoes>
     </Layouts.app>
     """
   end

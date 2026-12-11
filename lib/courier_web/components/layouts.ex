@@ -77,6 +77,18 @@ defmodule CourierWeb.Layouts do
           <p :if={@itens == []} class="px-3 py-2 text-sm text-base-content/70">
             Nenhuma aplicação cadastrada.
           </p>
+          <div
+            :if={@active == :apps and @itens != []}
+            class="mt-2 border-t border-base-300 pt-2"
+          >
+            <.link
+              id="new-app"
+              navigate={~p"/apps/new"}
+              class="flex items-center gap-2 rounded-field px-3 py-2 text-sm font-semibold text-base-content/70 hover:bg-base-200"
+            >
+              <.icon name="ti-plus" class="size-4 shrink-0" /> Nova aplicação
+            </.link>
+          </div>
         </div>
       </aside>
 

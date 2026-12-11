@@ -98,8 +98,9 @@ de `dist/fonts/` em `priv/static/fonts/`; não edite as cópias, copie de novo q
   aba existente.
 - **Dois vermelhos:** `primary` (#AF0914) é a ação, um botão primário por tela; `accent` (#FB0D1C) é a
   marca: item ativo (`bg-accent/12`), foco, cubo e primeira série de gráfico.
-- **Ações:** criar no slot `:novo` do `<.header>`; o resto no rodapé `<.acoes>` (secundário em
-  contorno, destrutivo no slot `:destrutiva` com `variant="destrutivo"`). Nada de `btn-soft`,
+- **Ações:** em lista e consulta, no topo, à direita do título, no slot `:novo` do `<.header>`:
+  secundárias em contorno e a principal por último. Em formulário, no rodapé `<.acoes>`. O destrutivo
+  fica sempre embaixo, à esquerda, no slot `:destrutiva` do `<.acoes>`, com `variant="destrutivo"`. Nada de `btn-soft`,
   `btn-error` chapado ou `btn-ghost` fora do ícone da barra.
 - **Estado** em `<.pilula estado={:ok | :atencao | :erro | :info | :neutro}>` (`Format.estado/1`), nunca
   `badge`. Número e data em `.tabular`; ausência é traço. Estado vazio em `<.empty_state>`, sobre a grade.

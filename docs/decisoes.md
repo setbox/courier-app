@@ -47,6 +47,7 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   gravados. O slug fica livre para um ambiente novo. O Courier não remove o webhook
   no Postmark ou no Brevo: ao excluir, avisa a pessoa para remover lá. Não há tela para restaurar. Exclusão lógica usa sempre a coluna `deleted_at`.
 - **Tudo dentro da aplicação** (2026-12-11): o menu tem só Aplicações e Ajustes, e o logo abre o Painel.
+  `/apps` abre a primeira aplicação da lista, e "Nova aplicação" fica no fim do menu lateral.
   A aplicação tem as abas Ambientes, E-mails, Falhas, Templates e Providers, com rotas em
   `/apps/:app_id/...`; as rotas antigas (`/emails`, `/falhas`, `/templates`, `/providers`) deixaram de
   existir. O clique no dia do gráfico do Painel só abre os e-mails com uma aplicação escolhida no

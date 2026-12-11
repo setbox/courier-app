@@ -308,7 +308,9 @@ defmodule CourierWeb.CoreComponents do
           {render_slot(@subtitle)}
         </p>
       </div>
-      <div :if={@novo != []} class="flex-none">{render_slot(@novo)}</div>
+      <div :if={@novo != []} class="flex flex-none flex-wrap items-center gap-2">
+        {render_slot(@novo)}
+      </div>
     </header>
     """
   end

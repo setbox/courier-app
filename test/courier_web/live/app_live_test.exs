@@ -12,18 +12,27 @@ defmodule CourierWeb.AppLiveTest do
     assert {:error, {:redirect, %{to: "/login"}}} = live(build_conn(), ~p"/")
   end
 
-  test "the list has no form, only the link to the new app page", %{conn: conn} do
-    {:ok, lv, html} = live(conn, ~p"/apps")
+  test "opens the first app of the list", %{conn: conn} do
+    app_fixture(name: "Beta")
+    first = app_fixture(name: "Alfa")
 
+    assert {:error, {:live_redirect, %{to: to}}} = live(conn, ~p"/apps")
+    assert to == ~p"/apps/#{first}"
+
+    {:ok, lv, html} = live(conn, to)
     refute html =~ "<form"
 
     assert {:ok, _lv, html} =
-             lv
-             |> element("a", "Nova aplicação")
-             |> render_click()
-             |> follow_redirect(conn, ~p"/apps/new")
+             lv |> element("#new-app") |> render_click() |> follow_redirect(conn, ~p"/apps/new")
 
     assert html =~ "app_form"
+  end
+
+  test "without apps shows how to create the first one", %{conn: conn} do
+    {:ok, lv, html} = live(conn, ~p"/apps")
+
+    assert html =~ "Nenhuma aplicação cadastrada."
+    assert has_element?(lv, "a[href='/apps/new']", "Nova aplicação")
   end
 
   test "creates an app in its own page", %{conn: conn} do
@@ -71,14 +80,6 @@ defmodule CourierWeb.AppLiveTest do
     refute html =~ "<form"
   end
 
-  test "lists apps with their environments", %{conn: conn} do
-    environment = environment_fixture(name: "stage")
-    {:ok, _lv, html} = live(conn, ~p"/apps")
-
-    assert html =~ environment.app.name
-    assert html =~ "stage"
-  end
-
   test "the side menu lists the apps and each app opens its tabs", %{conn: conn} do
     app = app_fixture()
     other = app_fixture()
@@ -87,7 +88,7 @@ defmodule CourierWeb.AppLiveTest do
     refute has_element?(lv, "aside")
     assert has_element?(lv, "nav[aria-label='Áreas'] a[href='/apps']", "Aplicações")
 
-    {:ok, lv, _html} = live(conn, ~p"/apps")
+    {:ok, lv, _html} = live(conn, ~p"/apps/new")
     assert has_element?(lv, "aside a[href='/apps/#{app.id}']", app.name)
     assert has_element?(lv, "aside a[href='/apps/#{other.id}']", other.name)
     refute has_element?(lv, "aside a[aria-current]")
