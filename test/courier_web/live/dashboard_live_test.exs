@@ -15,6 +15,14 @@ defmodule CourierWeb.DashboardLiveTest do
     %{environment: environment}
   end
 
+  test "the top bar opens the other Setbox apps and the portal", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/")
+
+    assert has_element?(lv, ~s{#setbox-app-courier[aria-current="page"]})
+    assert has_element?(lv, ~s{#setbox-app-crm[href="https://crm.setbox.com.br"]})
+    assert has_element?(lv, ~s{#setbox-app-portal[href="https://portal.setbox.com.br"]})
+  end
+
   test "is the first page, with totals and the three charts", %{conn: conn} do
     {:ok, lv, html} = live(conn, ~p"/")
 

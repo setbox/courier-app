@@ -103,6 +103,7 @@ defmodule CourierWeb.Layouts do
           </nav>
           <div class="flex flex-none items-center gap-2">
             <.theme_toggle />
+            <.app_switcher :if={@current_scope} current="courier" />
             <div :if={@current_scope} class="dropdown dropdown-end">
               <div
                 tabindex="0"
@@ -222,5 +223,78 @@ defmodule CourierWeb.Layouts do
       </span>
     </button>
     """
+  end
+
+  attr :current, :string, required: true
+
+  def app_switcher(assigns) do
+    assigns = assign(assigns, :apps, setbox_apps())
+
+    ~H"""
+    <div class="dropdown dropdown-end">
+      <div
+        tabindex="0"
+        role="button"
+        aria-label="Aplicativos Setbox"
+        aria-haspopup="menu"
+        class="btn btn-ghost btn-sm btn-square"
+      >
+        <.icon name="ti-grid-dots" class="size-5" />
+      </div>
+      <nav
+        tabindex="0"
+        aria-label="Aplicativos Setbox"
+        class="dropdown-content z-40 mt-2 w-78 rounded-box border border-base-300 bg-base-100 p-3 shadow-lg"
+      >
+        <p class="rotulo px-2 pb-2">Aplicativos Setbox</p>
+        <ul class="grid grid-cols-3 gap-1">
+          <li :for={app <- @apps}>
+            <a
+              id={"setbox-app-#{app.key}"}
+              href={app.url}
+              aria-current={app.key == @current && "page"}
+              class={[
+                "flex flex-col items-center gap-2 rounded-field px-1 py-3 text-sm hover:bg-base-200",
+                if(app.key == @current, do: "bg-accent/12 font-extrabold", else: "font-semibold")
+              ]}
+            >
+              <span class="flex size-11 items-center justify-center rounded-field border border-base-300 bg-base-200">
+                <.icon name={app.icon} class="size-5" />
+              </span>
+              {app.name}
+            </a>
+          </li>
+        </ul>
+        <a
+          id="setbox-app-portal"
+          href="https://portal.setbox.com.br"
+          class="mt-2 flex items-center gap-3 rounded-field border-t border-base-300 p-2 pt-3 hover:bg-base-200"
+        >
+          <span class="flex size-9 items-center justify-center rounded-field border border-base-300 bg-base-200">
+            <.icon name="ti-layout-dashboard" class="size-5" />
+          </span>
+          <span class="flex flex-col">
+            <span class="text-sm font-bold">Portal</span>
+            <span class="text-xs text-base-content/70">Todos os sistemas e serviços</span>
+          </span>
+        </a>
+      </nav>
+    </div>
+    """
+  end
+
+  defp setbox_apps do
+    [
+      %{key: "courier", name: "Courier", icon: "ti-mail", url: "https://courier.setbox.com.br"},
+      %{key: "crm", name: "CRM", icon: "ti-address-book", url: "https://crm.setbox.com.br"},
+      %{key: "grade", name: "Grade", icon: "ti-calendar", url: "https://grade.setbox.com.br"},
+      %{key: "one", name: "One", icon: "ti-credit-card", url: "https://one.setbox.com.br"},
+      %{
+        key: "vitrine",
+        name: "Vitrine",
+        icon: "ti-building-store",
+        url: "https://vitrine.setbox.com.br"
+      }
+    ]
   end
 end
