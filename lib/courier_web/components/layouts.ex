@@ -252,6 +252,8 @@ defmodule CourierWeb.Layouts do
             <a
               id={"setbox-app-#{app.key}"}
               href={app.url}
+              target="_blank"
+              rel="noopener"
               aria-current={app.key == @current && "page"}
               class={[
                 "flex flex-col items-center gap-2 rounded-field px-1 py-3 text-sm hover:bg-base-200",
@@ -268,6 +270,8 @@ defmodule CourierWeb.Layouts do
         <a
           id="setbox-app-portal"
           href="https://portal.setbox.com.br"
+          target="_blank"
+          rel="noopener"
           class="mt-2 flex items-center gap-3 rounded-field border-t border-base-300 p-2 pt-3 hover:bg-base-200"
         >
           <span class="flex size-9 items-center justify-center rounded-field border border-base-300 bg-base-200">
