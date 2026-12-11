@@ -55,6 +55,19 @@ defmodule Courier.Workers.SendEmailTest do
     assert email.attempts == 1
   end
 
+  test "still delivers what was queued before the environment was deleted", %{
+    environment: environment,
+    email: email
+  } do
+    PostmarkStub.respond_with(fn _ ->
+      {:ok, %{status: 200, body: %{"MessageID" => "pm-43", "SubmittedAt" => "x"}}}
+    end)
+
+    assert {:ok, :soft_deleted} = Apps.delete_environment(environment)
+    assert :ok = perform_job(SendEmail, %{email_id: email.id})
+    assert Repo.get!(Email, email.id).status == :sent
+  end
+
   test "a Postmark rejection fails at once", %{email: email} do
     PostmarkStub.respond_with(fn _ ->
       {:ok, %{status: 422, body: %{"ErrorCode" => 406, "Message" => "Inactive recipient"}}}

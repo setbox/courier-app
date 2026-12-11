@@ -39,6 +39,26 @@ defmodule CourierWeb.PostmarkWebhookControllerTest do
     assert [%{status: :delivered}] = Emails.get_email!(email.id).recipients
   end
 
+  test "applies the event of a deleted environment", %{
+    conn: conn,
+    environment: environment,
+    config: config,
+    email: email
+  } do
+    assert {:ok, :soft_deleted} = Apps.delete_environment(environment)
+
+    conn =
+      conn
+      |> put_req_header(
+        "authorization",
+        Plug.BasicAuth.encode_basic_auth("courier", config.inbound_password)
+      )
+      |> post(~p"/webhooks/postmark/#{environment.id}", event())
+
+    assert json_response(conn, 200) == %{"received" => true}
+    assert [%{status: :delivered}] = Emails.get_email!(email.id).recipients
+  end
+
   test "refuses a wrong password", %{conn: conn, environment: environment} do
     conn =
       conn

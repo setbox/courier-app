@@ -204,7 +204,22 @@ defmodule CourierWeb.EnvironmentLiveTest do
       |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
 
     assert html =~ "Ambiente excluído."
+    refute html =~ "Remova o webhook"
     refute Apps.get_environment_with_deleted(environment.id)
+  end
+
+  test "asks to remove the webhook of a configured environment never used", %{conn: conn} do
+    {environment, _token} = brevo_environment_fixture()
+    {:ok, lv, _html} = live(conn, env_path(environment))
+
+    {:ok, _lv, html} =
+      lv
+      |> element("#delete-environment")
+      |> render_click()
+      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
+
+    assert html =~
+             "Remova o webhook deste ambiente no Brevo (/webhooks/brevo/#{environment.id})."
   end
 
   test "soft deletes the environment with emails and keeps the history", %{conn: conn} do
@@ -220,6 +235,10 @@ defmodule CourierWeb.EnvironmentLiveTest do
       |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
 
     assert html =~ "O histórico e as contagens continuam."
+
+    assert html =~
+             "Remova o webhook deste ambiente no Postmark (/webhooks/postmark/#{environment.id}), depois da entrega dos últimos e-mails."
+
     refute has_element?(lv, "#environment-#{environment.id}")
 
     {:ok, lv, _html} = live(conn, ~p"/emails?#{[app_id: environment.app_id]}")

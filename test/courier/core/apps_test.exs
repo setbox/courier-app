@@ -39,7 +39,10 @@ defmodule Courier.Core.AppsTest do
 
       assert {:ok, :soft_deleted} = Apps.delete_environment(environment)
       assert Courier.Core.Emails.get_email!(email.id).environment.id == environment.id
-      assert Apps.get_environment_with_deleted(environment.id).deleted_at
+      deleted = Apps.get_environment_with_deleted(environment.id)
+      assert deleted.deleted_at
+      refute deleted.client_token_hash
+      refute deleted.client_token_hint
 
       refute Apps.get_environment(environment.id)
       refute Apps.get_environment_by_client_token(token)
@@ -70,6 +73,35 @@ defmodule Courier.Core.AppsTest do
 
       assert {:ok, :soft_deleted} = Apps.delete_environment(with_stats)
       assert {:ok, :soft_deleted} = Apps.delete_environment(with_unsubscribe)
+    end
+
+    test "deleting twice keeps the first date and reports it is gone" do
+      {environment, _token} = configured_environment_fixture()
+      email_fixture(environment)
+
+      assert {:ok, :soft_deleted} = Apps.delete_environment(environment)
+      first = DateTime.add(DateTime.utc_now(:second), -60)
+
+      environment.id
+      |> Apps.get_environment_with_deleted()
+      |> Ecto.Changeset.change(deleted_at: first)
+      |> Repo.update!()
+
+      assert {:error, :not_found} = Apps.delete_environment(environment)
+      assert Apps.get_environment_with_deleted(environment.id).deleted_at == first
+
+      removed = environment_fixture()
+      assert {:ok, :removed} = Apps.delete_environment(removed)
+      assert {:error, :not_found} = Apps.delete_environment(removed)
+    end
+
+    test "leaves the provider count" do
+      {environment, _token} = brevo_environment_fixture()
+      email_fixture(environment)
+      before = Apps.count_environments_by_provider()[:brevo]
+
+      assert {:ok, :soft_deleted} = Apps.delete_environment(environment)
+      assert Map.get(Apps.count_environments_by_provider(), :brevo, 0) == before - 1
     end
   end
 

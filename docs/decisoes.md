@@ -42,9 +42,10 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   confere a senha da sua própria configuração. A troca automática em caso de falha fica para depois.
 - **Excluir ambiente** (2026-12-11). Sem nenhum e-mail, estatística diária ou descadastro, o ambiente é
   apagado com as configurações de provider. Com histórico, a exclusão é lógica (`environments.deleted_at`):
-  o token para de valer e ele some das telas, dos filtros e do MCP, mas os e-mails, as falhas e as
+  o token é apagado, e ele some das telas, dos filtros e do MCP, mas os e-mails, as falhas e as
   contagens do Painel continuam. Os e-mails da fila ainda saem e os eventos do provider ainda são
-  gravados. O slug fica livre para um ambiente novo. Não há tela para restaurar. Exclusão lógica usa sempre a coluna `deleted_at`.
+  gravados. O slug fica livre para um ambiente novo. O Courier não remove o webhook
+  no Postmark ou no Brevo: ao excluir, avisa a pessoa para remover lá. Não há tela para restaurar. Exclusão lógica usa sempre a coluna `deleted_at`.
 - **Menu Providers é só visão** (2026-11-19): lista os providers e os ambientes que usam cada um.
   A credencial continua por ambiente; não há conta de provider compartilhada.
 - **Credencial do provider cifrada com Cloak** (`Courier.Vault`, chave em `CLOAK_KEY`). A tela mostra

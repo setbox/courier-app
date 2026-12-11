@@ -68,14 +68,27 @@ defmodule CourierWeb.EnvironmentLive.Show do
   def handle_event("delete", _params, socket) do
     app = socket.assigns.environment.app
 
+    configs = Apps.list_email_configs(socket.assigns.environment)
+
     message =
       case Apps.delete_environment(socket.assigns.environment) do
-        {:ok, :removed} -> "Ambiente excluído."
-        {:ok, :soft_deleted} -> "Ambiente excluído. O histórico e as contagens continuam."
+        {:ok, result} -> deleted_message(result, configs)
+        {:error, :not_found} -> "O ambiente já tinha sido excluído."
       end
 
     {:noreply, socket |> put_flash(:info, message) |> push_navigate(to: ~p"/apps/#{app}")}
   end
+
+  defp deleted_message(result, configs) do
+    [deleted_text(result), ChannelConfig.webhook_removal_notice(configs, result)]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" ")
+  end
+
+  defp deleted_text(:removed), do: "Ambiente excluído."
+
+  defp deleted_text(:soft_deleted),
+    do: "Ambiente excluído. O histórico e as contagens continuam."
 
   defp assign_configs(socket),
     do: assign(socket, :configs, Apps.list_email_configs(socket.assigns.environment))
@@ -329,7 +342,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
             id="delete-environment"
             variant="destrutivo"
             phx-click="delete"
-            data-confirm="O token deixa de funcionar agora e o ambiente sai das telas, sem volta. Se já houve envio, o histórico e as contagens continuam. Excluir?"
+            data-confirm="O token deixa de funcionar agora e o ambiente sai das telas, sem volta. Se já houve envio, o histórico e as contagens continuam. Os e-mails que já estão na fila ainda serão enviados. Excluir?"
           >
             Excluir
           </.button>

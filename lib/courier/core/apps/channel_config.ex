@@ -67,6 +67,24 @@ defmodule Courier.Core.Apps.ChannelConfig do
   def webhook_id(%__MODULE__{provider: :brevo, brevo_webhook_id: id}), do: id
   def webhook_id(%__MODULE__{}), do: nil
 
+  def webhook_removal_notice(configs, result) do
+    case Enum.filter(configs, &receives_events?/1) do
+      [] ->
+        nil
+
+      configs ->
+        places =
+          Enum.map_join(configs, " e ", fn config ->
+            "no #{provider_label(config.provider)} (/webhooks/#{config.provider}/#{config.environment_id})"
+          end)
+
+        "Remova o webhook deste ambiente #{places}#{removal_moment(result)}."
+    end
+  end
+
+  defp removal_moment(:removed), do: ""
+  defp removal_moment(:soft_deleted), do: ", depois da entrega dos últimos e-mails"
+
   def receives_events?(%__MODULE__{provider: provider}), do: provider in [:postmark, :brevo]
 
   def email_changeset(config, attrs) do

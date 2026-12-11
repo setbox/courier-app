@@ -125,11 +125,16 @@ defmodule Courier.Core.Apps do
 
   def delete_environment(%Environment{id: id}) do
     Repo.transact(fn ->
-      environment = Repo.one!(from e in Environment, where: e.id == ^id, lock: "FOR UPDATE")
+      environment =
+        Repo.one(
+          from e in Environment, where: e.id == ^id and is_nil(e.deleted_at), lock: "FOR UPDATE"
+        )
 
-      if environment_history?(id),
-        do: soft_delete_environment(environment),
-        else: remove_environment(environment)
+      cond do
+        is_nil(environment) -> {:error, :not_found}
+        environment_history?(id) -> soft_delete_environment(environment)
+        true -> remove_environment(environment)
+      end
     end)
   end
 
@@ -141,7 +146,13 @@ defmodule Courier.Core.Apps do
   end
 
   defp soft_delete_environment(environment) do
-    changeset = Ecto.Changeset.change(environment, deleted_at: DateTime.utc_now(:second))
+    changeset =
+      Ecto.Changeset.change(environment,
+        deleted_at: DateTime.utc_now(:second),
+        client_token_hash: nil,
+        client_token_hint: nil
+      )
+
     with {:ok, _environment} <- Repo.update(changeset), do: {:ok, :soft_deleted}
   end
 
