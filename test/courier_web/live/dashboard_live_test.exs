@@ -88,17 +88,21 @@ defmodule CourierWeb.DashboardLiveTest do
     {:ok, lv, _html} = live(conn, ~p"/?#{[app_id: environment.app_id]}")
 
     assert lv
-           |> element("#chart-volume a", Calendar.strftime(today, "%d/%m/%Y"))
+           |> element("#chart-volume .chart-band", Calendar.strftime(today, "%d/%m/%Y"))
            |> render() =~ ~r/Enviados:\s*<strong[^>]*>1</
 
     path =
-      ~p"/emails?#{%{"app_id" => environment.app_id, "from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59", "hide_local" => "true"}}"
+      ~p"/apps/#{environment.app_id}/emails?#{%{"from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59", "hide_local" => "true"}}"
 
     lv
     |> element("#chart-volume a", Calendar.strftime(today, "%d/%m/%Y"))
     |> render_click()
 
     assert_redirect(lv, path)
+
+    {:ok, lv, _html} = live(conn, ~p"/")
+    assert has_element?(lv, "#chart-volume .chart-band")
+    refute has_element?(lv, "#chart-volume a")
   end
 
   test "leaves local environments out of the filter", %{conn: conn} do

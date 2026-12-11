@@ -18,7 +18,7 @@ defmodule CourierWeb.AppLive.Form do
     |> assign(:form, to_form(Apps.change_app(app)))
   end
 
-  defp apply_action(socket, :edit, %{"id" => id}) do
+  defp apply_action(socket, :edit, %{"app_id" => id}) do
     app = Apps.get_app!(id)
 
     socket
@@ -55,7 +55,13 @@ defmodule CourierWeb.AppLive.Form do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@app}
+    >
       <.header>
         {@page_title}
         <:subtitle>O sistema que vai enviar mensagens pelo Courier.</:subtitle>

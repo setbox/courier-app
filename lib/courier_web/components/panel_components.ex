@@ -141,7 +141,8 @@ defmodule CourierWeb.PanelComponents do
   attr :label, :string, required: true
 
   slot :item, required: true do
-    attr :patch, :string, required: true
+    attr :patch, :string
+    attr :navigate, :string
     attr :active, :boolean
     attr :id, :string
   end
@@ -155,7 +156,8 @@ defmodule CourierWeb.PanelComponents do
       <.link
         :for={item <- @item}
         id={item[:id]}
-        patch={item.patch}
+        patch={item[:patch]}
+        navigate={item[:navigate]}
         aria-current={item[:active] && "page"}
         class={[
           "-mb-px flex min-h-11 items-center border-b-2 px-4 text-sm whitespace-nowrap",

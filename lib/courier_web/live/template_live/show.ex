@@ -6,8 +6,8 @@ defmodule CourierWeb.TemplateLive.Show do
   alias CourierWeb.TemplateLive.Index
 
   @impl true
-  def mount(%{"id" => id}, _session, socket) do
-    template = Templates.get_template!(id)
+  def mount(%{"app_id" => app_id, "id" => id}, _session, socket) do
+    template = Templates.get_app_template!(app_id, id)
     sample = Jason.encode!(template.sample_variables, pretty: true)
 
     {:ok,
@@ -71,8 +71,14 @@ defmodule CourierWeb.TemplateLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:templates}>
-      <.back_link navigate={~p"/templates?#{%{app_id: @template.app_id}}"}>Templates</.back_link>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@template.app}
+    >
+      <.back_link navigate={~p"/apps/#{@template.app}/templates"}>Templates</.back_link>
 
       <.header>
         <code>{@template.code}</code>
@@ -85,17 +91,21 @@ defmodule CourierWeb.TemplateLive.Show do
           </span>
         </:subtitle>
         <:novo>
-          <.button navigate={~p"/templates/#{@template}/edit"}>Editar</.button>
+          <.button navigate={~p"/apps/#{@template.app}/templates/#{@template}/edit"}>Editar</.button>
         </:novo>
       </.header>
 
       <.abas label="Seções do template">
-        <:item id="tab-data" patch={~p"/templates/#{@template}"} active={@tab == :data}>
+        <:item
+          id="tab-data"
+          patch={~p"/apps/#{@template.app}/templates/#{@template}"}
+          active={@tab == :data}
+        >
           Dados
         </:item>
         <:item
           id="tab-preview"
-          patch={~p"/templates/#{@template}?aba=visualizacao"}
+          patch={~p"/apps/#{@template.app}/templates/#{@template}?aba=visualizacao"}
           active={@tab == :preview}
         >
           {if @template.kind == :message, do: "Visualização", else: "Código"}
@@ -149,7 +159,7 @@ defmodule CourierWeb.TemplateLive.Show do
         >
           <pre class="overflow-x-auto rounded-box bg-base-200 p-3 text-xs">{@sample}</pre>
           <.link
-            patch={~p"/templates/#{@template}?aba=visualizacao"}
+            patch={~p"/apps/#{@template.app}/templates/#{@template}?aba=visualizacao"}
             class="link mt-3 inline-block text-sm"
           >
             Ver a visualização

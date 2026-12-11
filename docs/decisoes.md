@@ -46,7 +46,12 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   contagens do Painel continuam. Os e-mails da fila ainda saem e os eventos do provider ainda são
   gravados. O slug fica livre para um ambiente novo. O Courier não remove o webhook
   no Postmark ou no Brevo: ao excluir, avisa a pessoa para remover lá. Não há tela para restaurar. Exclusão lógica usa sempre a coluna `deleted_at`.
-- **Menu Providers é só visão** (2026-11-19): lista os providers e os ambientes que usam cada um.
+- **Tudo dentro da aplicação** (2026-12-11): o menu tem só Aplicações e Ajustes, e o logo abre o Painel.
+  A aplicação tem as abas Ambientes, E-mails, Falhas, Templates e Providers, com rotas em
+  `/apps/:app_id/...`; as rotas antigas (`/emails`, `/falhas`, `/templates`, `/providers`) deixaram de
+  existir. O clique no dia do gráfico do Painel só abre os e-mails com uma aplicação escolhida no
+  filtro, porque não há mais lista com os e-mails de todas. O MCP continua consultando todas.
+- **Aba Providers é só visão** (2026-11-19): lista os providers e os ambientes que usam cada um.
   A credencial continua por ambiente; não há conta de provider compartilhada.
 - **Credencial do provider cifrada com Cloak** (`Courier.Vault`, chave em `CLOAK_KEY`). A tela mostra
   só os últimos caracteres.
@@ -138,7 +143,7 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   ambientes que usam o Sandbox. O MCP `get_dashboard` segue a mesma regra. Os e-mails do Sandbox
   continuam em E-mails. Filtro em duas etapas (aplicação, depois ambiente) e categorias em caixas
   de marcar; as duas marcadas, ou nenhuma, valem como todas.
-- **Falhas** é tela própria (`/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou
+- **Falhas** é uma aba da aplicação (`/apps/:app_id/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou
   que marcaram spam, dentro da retenção de 90 dias.
 
 ## Consulta e retenção

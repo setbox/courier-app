@@ -41,7 +41,13 @@ defmodule CourierWeb.EnvironmentLive.Recipients do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@environment.app}
+    >
       <.back_link navigate={
         ~p"/apps/#{@environment.app}/environments/#{@environment}?aba=destinatarios"
       }>

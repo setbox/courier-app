@@ -6,12 +6,23 @@ defmodule CourierWeb.Layouts do
   attr :flash, :map, required: true
   attr :current_scope, :map, default: nil
   attr :active, :atom, default: nil
+  attr :apps, :list, default: []
+  attr :app, :map, default: nil
   slot :inner_block, required: true
 
   def app(assigns) do
-    current_area = Enum.find(areas(), &Enum.any?(&1.itens, fn i -> i.key == assigns.active end))
-    current_item = current_area && Enum.find(current_area.itens, &(&1.key == assigns.active))
-    assigns = assign(assigns, areas: areas(), area: current_area, item: current_item)
+    area = Enum.find(areas(), &(assigns.active in &1.keys))
+    itens = itens(area, assigns)
+    selected = Enum.find(itens, & &1.active)
+
+    assigns =
+      assign(assigns,
+        areas: areas(),
+        area: area,
+        itens: itens,
+        current_label:
+          if(assigns.active == :dashboard, do: "Painel", else: selected && selected.label)
+      )
 
     ~H"""
     <div class="flex flex-col md:min-h-screen md:flex-row">
@@ -22,13 +33,14 @@ defmodule CourierWeb.Layouts do
         <.link
           navigate={~p"/"}
           class="trilho-marca flex h-10 w-10 shrink-0 items-center justify-center md:mb-3"
-          aria-label="Courier"
+          aria-label="Painel do Courier"
+          aria-current={@active == :dashboard && "page"}
         >
           <.simbolo class="h-7 w-6" />
         </.link>
         <.link
           :for={area <- @areas}
-          navigate={hd(area.itens).path}
+          navigate={area.path}
           aria-current={@area == area && "page"}
           data-tip={area.label}
           class={[
@@ -54,14 +66,17 @@ defmodule CourierWeb.Layouts do
         <div class="p-3">
           <.nav_lateral>
             <:item
-              :for={item <- @area.itens}
+              :for={item <- @itens}
               navigate={item.path}
-              active={item.key == @active}
+              active={item.active}
               icon={item.icon}
             >
               {item.label}
             </:item>
           </.nav_lateral>
+          <p :if={@itens == []} class="px-3 py-2 text-sm text-base-content/70">
+            Nenhuma aplicação cadastrada.
+          </p>
         </div>
       </aside>
 
@@ -71,8 +86,8 @@ defmodule CourierWeb.Layouts do
             <span class="font-semibold text-base-content/70">
               {(@area && @area.label) || "Courier"}
             </span>
-            <span :if={@item} aria-hidden="true" class="text-base-content/40">/</span>
-            <span :if={@item} class="truncate font-bold">{@item.label}</span>
+            <span :if={@current_label} aria-hidden="true" class="text-base-content/40">/</span>
+            <span :if={@current_label} class="truncate font-bold">{@current_label}</span>
           </nav>
           <div class="flex flex-none items-center gap-2">
             <.theme_toggle />
@@ -110,38 +125,40 @@ defmodule CourierWeb.Layouts do
 
   defp areas do
     [
+      %{keys: [:apps], label: "Aplicações", icon: "ti-apps", path: ~p"/apps"},
+      %{keys: [:mcp, :audit], label: "Ajustes", icon: "ti-settings", path: ~p"/mcp-acesso"}
+    ]
+  end
+
+  defp itens(%{keys: [:apps]}, %{apps: apps, app: current}) do
+    for app <- apps do
       %{
-        label: "Início",
-        icon: "ti-layout-dashboard",
-        itens: [%{key: :dashboard, label: "Painel", path: ~p"/", icon: "ti-layout-dashboard"}]
+        label: app.name,
+        path: ~p"/apps/#{app}",
+        icon: nil,
+        active: current != nil and app.id == current.id
+      }
+    end
+  end
+
+  defp itens(%{keys: [:mcp, :audit]}, %{active: active}) do
+    [
+      %{
+        label: "Acesso pelo MCP",
+        path: ~p"/mcp-acesso",
+        icon: "ti-key",
+        active: active == :mcp
       },
       %{
-        label: "Envios",
-        icon: "ti-mail",
-        itens: [
-          %{key: :emails, label: "E-mails", path: ~p"/emails", icon: "ti-mail"},
-          %{key: :failures, label: "Falhas", path: ~p"/falhas", icon: "ti-alert-triangle"}
-        ]
-      },
-      %{
-        label: "Integração",
-        icon: "ti-plug-connected",
-        itens: [
-          %{key: :apps, label: "Aplicações", path: ~p"/apps", icon: "ti-apps"},
-          %{key: :templates, label: "Templates", path: ~p"/templates", icon: "ti-template"},
-          %{key: :providers, label: "Providers", path: ~p"/providers", icon: "ti-server"}
-        ]
-      },
-      %{
-        label: "Ajustes",
-        icon: "ti-settings",
-        itens: [
-          %{key: :mcp, label: "Acesso pelo MCP", path: ~p"/mcp-acesso", icon: "ti-key"},
-          %{key: :audit, label: "Auditoria", path: ~p"/auditoria", icon: "ti-lock-search"}
-        ]
+        label: "Auditoria",
+        path: ~p"/auditoria",
+        icon: "ti-lock-search",
+        active: active == :audit
       }
     ]
   end
+
+  defp itens(nil, _assigns), do: []
 
   attr :flash, :map, required: true, doc: "the map of flash messages"
   attr :id, :string, default: "flash-group", doc: "the optional id of flash container"

@@ -13,35 +13,36 @@ defmodule CourierWeb.TemplateLiveTest do
     %{app: app}
   end
 
-  test "lists templates filtered by app, without a form besides the filter", %{
+  test "lists only the templates of the app, without a form", %{
     conn: conn,
     app: app
   } do
     template = template_fixture(app, %{"code" => "welcome"})
-    template_fixture(app_fixture(), %{"code" => "outro"})
+    other = template_fixture(app_fixture(), %{"code" => "outro"})
 
-    {:ok, lv, html} = live(conn, ~p"/templates")
-    assert html =~ "welcome"
-    assert html =~ "outro"
-
-    html = lv |> form("#filter_form", filters: %{app_id: app.id}) |> render_change()
+    {:ok, lv, html} = live(conn, ~p"/apps/#{app}/templates")
     assert html =~ "welcome"
     refute html =~ "outro"
+    refute html =~ "<form"
+
+    assert_raise Ecto.NoResultsError, fn ->
+      live(conn, ~p"/apps/#{app}/templates/#{other}")
+    end
 
     assert {:ok, _lv, html} =
              lv
              |> element("#template-#{template.id}")
              |> render_click()
-             |> follow_redirect(conn, ~p"/templates/#{template}")
+             |> follow_redirect(conn, ~p"/apps/#{app}/templates/#{template}")
 
     assert html =~ "Variáveis de exemplo"
 
-    {:ok, _lv, html} = live(conn, ~p"/templates/#{template}?aba=visualizacao")
+    {:ok, _lv, html} = live(conn, ~p"/apps/#{app}/templates/#{template}?aba=visualizacao")
     assert html =~ "Olá Ana"
   end
 
   test "creates a message in its own page", %{conn: conn, app: app} do
-    {:ok, lv, _html} = live(conn, ~p"/templates/new?app_id=#{app.id}")
+    {:ok, lv, _html} = live(conn, ~p"/apps/#{app}/templates/new")
 
     html =
       lv
@@ -54,7 +55,6 @@ defmodule CourierWeb.TemplateLiveTest do
       lv
       |> form("#template_form",
         template: %{
-          app_id: app.id,
           code: "pendency_digest",
           subject: "{{ n }} pendências",
           html: "<p>{{ n }}</p>",
@@ -70,36 +70,36 @@ defmodule CourierWeb.TemplateLiveTest do
     template = Templates.get_template_by_code(app.id, "pendency_digest")
     assert template.sample_variables == %{"n" => 3}
 
-    {:ok, _lv, html} = live(conn, ~p"/templates/#{template}?aba=visualizacao")
+    {:ok, _lv, html} = live(conn, ~p"/apps/#{app}/templates/#{template}?aba=visualizacao")
     assert html =~ "3 pendências"
   end
 
   test "edits and shows the new version", %{conn: conn, app: app} do
     template = template_fixture(app, %{"code" => "welcome"})
 
-    {:ok, lv, _html} = live(conn, ~p"/templates/#{template}/edit")
+    {:ok, lv, _html} = live(conn, ~p"/apps/#{app}/templates/#{template}/edit")
 
     {:ok, _lv, html} =
       lv
       |> form("#template_form", template: %{subject: "Bem-vinda, {{ nome }}"})
       |> render_submit()
-      |> follow_redirect(conn, ~p"/templates/#{template}")
+      |> follow_redirect(conn, ~p"/apps/#{app}/templates/#{template}")
 
     assert html =~ "version-2"
 
-    {:ok, _lv, html} = live(conn, ~p"/templates/#{template}?aba=visualizacao")
+    {:ok, _lv, html} = live(conn, ~p"/apps/#{app}/templates/#{template}?aba=visualizacao")
     assert html =~ "Bem-vinda, Ana"
   end
 
   test "switches tabs and previews with edited variables", %{conn: conn, app: app} do
     template = template_fixture(app, %{"code" => "welcome"})
 
-    {:ok, lv, _html} = live(conn, ~p"/templates/#{template}")
+    {:ok, lv, _html} = live(conn, ~p"/apps/#{app}/templates/#{template}")
     assert has_element?(lv, "#versions")
     refute has_element?(lv, "#template-preview")
 
     lv |> element("#tab-preview") |> render_click()
-    assert_patch(lv, ~p"/templates/#{template}?aba=visualizacao")
+    assert_patch(lv, ~p"/apps/#{app}/templates/#{template}?aba=visualizacao")
     assert has_element?(lv, "#template-preview iframe")
     refute has_element?(lv, "#versions")
 
@@ -118,7 +118,7 @@ defmodule CourierWeb.TemplateLiveTest do
   test "shows the render error of the sample variables", %{conn: conn, app: app} do
     template = template_fixture(app, %{"sample_variables" => %{}})
 
-    {:ok, _lv, html} = live(conn, ~p"/templates/#{template}?aba=visualizacao")
+    {:ok, _lv, html} = live(conn, ~p"/apps/#{app}/templates/#{template}?aba=visualizacao")
     assert html =~ "A pré-visualização falhou"
   end
 end

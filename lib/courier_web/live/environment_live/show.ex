@@ -117,7 +117,13 @@ defmodule CourierWeb.EnvironmentLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@environment.app}
+    >
       <.back_link navigate={~p"/apps/#{@environment.app}"}>{@environment.app.name}</.back_link>
 
       <.header>
@@ -127,7 +133,9 @@ defmodule CourierWeb.EnvironmentLive.Show do
         </:subtitle>
         <:novo>
           <div class="flex flex-wrap gap-2">
-            <.button navigate={~p"/emails?#{[environment_id: @environment.id]}"}>
+            <.button navigate={
+              ~p"/apps/#{@environment.app}/emails?#{[environment_id: @environment.id]}"
+            }>
               Ver e-mails
             </.button>
             <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}/edit"}>

@@ -5,8 +5,8 @@ defmodule CourierWeb.EmailLive.Show do
   alias CourierWeb.Format
 
   @impl true
-  def mount(%{"id" => id}, _session, socket) do
-    email = Emails.get_email!(id)
+  def mount(%{"app_id" => app_id, "id" => id}, _session, socket) do
+    email = Emails.get_app_email!(app_id, id)
 
     {:ok,
      socket
@@ -51,8 +51,14 @@ defmodule CourierWeb.EmailLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:emails}>
-      <.back_link navigate={~p"/emails"}>E-mails</.back_link>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@email.environment.app}
+    >
+      <.back_link navigate={~p"/apps/#{@email.environment.app}/emails"}>E-mails</.back_link>
 
       <.header>
         {@email.subject}
@@ -75,10 +81,16 @@ defmodule CourierWeb.EmailLive.Show do
       </div>
 
       <.abas label="Seções do e-mail">
-        <:item id="tab-data" patch={~p"/emails/#{@email}"} active={@tab == :data}>Dados</:item>
+        <:item
+          id="tab-data"
+          patch={~p"/apps/#{@email.environment.app}/emails/#{@email}"}
+          active={@tab == :data}
+        >
+          Dados
+        </:item>
         <:item
           id="tab-preview"
-          patch={~p"/emails/#{@email}?aba=visualizacao"}
+          patch={~p"/apps/#{@email.environment.app}/emails/#{@email}?aba=visualizacao"}
           active={@tab == :preview}
         >
           Visualização
@@ -99,7 +111,10 @@ defmodule CourierWeb.EmailLive.Show do
             <%= if @email.template do %>
               <dt class="font-semibold text-neutral">Template</dt>
               <dd>
-                <.link navigate={~p"/templates/#{@email.template}"} class="link">
+                <.link
+                  navigate={~p"/apps/#{@email.environment.app}/templates/#{@email.template}"}
+                  class="link"
+                >
                   <code>{@email.template.code}</code>
                 </.link>
                 <span class="tabular text-neutral">v{@email.template_version}</span>

@@ -32,10 +32,17 @@ defmodule Courier.Core.Templates do
     )
   end
 
-  def get_template!(id) do
+  def get_template!(id), do: Template |> Repo.get!(id) |> preload_template()
+
+  def get_app_template!(app_id, id) do
     Template
+    |> where([t], t.app_id == ^app_id)
     |> Repo.get!(id)
-    |> Repo.preload([:app, :layout, versions: [:user]])
+    |> preload_template()
+  end
+
+  defp preload_template(template) do
+    Repo.preload(template, [:app, :layout, versions: [:user]])
   end
 
   def get_template(id) do

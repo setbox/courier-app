@@ -78,4 +78,30 @@ defmodule CourierWeb.AppLiveTest do
     assert html =~ environment.app.name
     assert html =~ "stage"
   end
+
+  test "the side menu lists the apps and each app opens its tabs", %{conn: conn} do
+    app = app_fixture()
+    other = app_fixture()
+
+    {:ok, lv, _html} = live(conn, ~p"/")
+    refute has_element?(lv, "aside")
+    assert has_element?(lv, "nav[aria-label='Áreas'] a[href='/apps']", "Aplicações")
+
+    {:ok, lv, _html} = live(conn, ~p"/apps")
+    assert has_element?(lv, "aside a[href='/apps/#{app.id}']", app.name)
+    assert has_element?(lv, "aside a[href='/apps/#{other.id}']", other.name)
+    refute has_element?(lv, "aside a[aria-current]")
+
+    for {tab, path} <- [
+          environments: ~p"/apps/#{app}",
+          emails: ~p"/apps/#{app}/emails",
+          failures: ~p"/apps/#{app}/falhas",
+          templates: ~p"/apps/#{app}/templates",
+          providers: ~p"/apps/#{app}/providers"
+        ] do
+      {:ok, lv, _html} = live(conn, path)
+      assert has_element?(lv, "#app-tab-#{tab}[href='#{path}'][aria-current='page']")
+      assert has_element?(lv, "aside a[href='/apps/#{app.id}'][aria-current='page']")
+    end
+  end
 end

@@ -1,6 +1,8 @@
 defmodule CourierWeb.FailureLive do
   use CourierWeb, :live_view
 
+  import CourierWeb.AppComponents
+
   alias Courier.Core.{Apps, Emails, Stats}
   alias Courier.Core.Apps.ChannelConfig
   alias CourierWeb.Format
@@ -21,11 +23,13 @@ defmodule CourierWeb.FailureLive do
   ]
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(%{"app_id" => app_id}, _session, socket) do
+    app = Apps.get_app!(app_id)
+
     {:ok,
      socket
-     |> assign(:page_title, "Falhas")
-     |> assign(:environments, Apps.list_environments())}
+     |> assign(:page_title, "Falhas · #{app.name}")
+     |> assign(:app, app)}
   end
 
   @impl true
@@ -37,6 +41,7 @@ defmodule CourierWeb.FailureLive do
     filters = %{
       since: Stats.since(period),
       type: type,
+      app_id: socket.assigns.app.id,
       environment_id: blank_to_nil(params["environment_id"]),
       provider: provider(params["provider"]),
       q: blank_to_nil(params["q"])
@@ -68,7 +73,7 @@ defmodule CourierWeb.FailureLive do
       |> Map.merge(Map.take(filters, ["environment_id", "provider", "q"]))
       |> Map.reject(fn {_key, value} -> value in [nil, ""] end)
 
-    {:noreply, push_patch(socket, to: ~p"/falhas?#{params}")}
+    {:noreply, push_patch(socket, to: ~p"/apps/#{socket.assigns.app}/falhas?#{params}")}
   end
 
   defp parse_limit(value) do
@@ -102,16 +107,19 @@ defmodule CourierWeb.FailureLive do
       |> assign(:providers, ChannelConfig.providers())
 
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:failures}>
-      <.header>
-        Falhas
-        <:subtitle>E-mails que não chegaram ao destinatário</:subtitle>
-      </.header>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@app}
+    >
+      <.app_header app={@app} aba={:failures} />
 
       <.segmentos label="Período">
         <:item
           :for={{code, _period, label} <- @periods}
-          patch={~p"/falhas?#{Map.put(@params, "period", code)}"}
+          patch={~p"/apps/#{@app}/falhas?#{Map.put(@params, "period", code)}"}
           active={code == @period}
         >
           {label}
@@ -120,7 +128,7 @@ defmodule CourierWeb.FailureLive do
 
       <nav aria-label="Tipo de falha" class="flex flex-wrap gap-2">
         <.link
-          patch={~p"/falhas?#{chip_params(@params, nil)}"}
+          patch={~p"/apps/#{@app}/falhas?#{chip_params(@params, nil)}"}
           aria-current={is_nil(@type) && "true"}
           class={[
             "flex h-8 items-center gap-2 rounded-full border px-3 text-sm",
@@ -138,7 +146,7 @@ defmodule CourierWeb.FailureLive do
         <.link
           :for={{key, atom, label, class} <- @types}
           id={"type-#{key}"}
-          patch={~p"/falhas?#{chip_params(@params, key)}"}
+          patch={~p"/apps/#{@app}/falhas?#{chip_params(@params, key)}"}
           aria-current={@type == key && "true"}
           class={[
             "flex h-8 items-center gap-2 rounded-full border px-3 text-sm",
@@ -168,7 +176,7 @@ defmodule CourierWeb.FailureLive do
             type="select"
             label="Ambiente"
             prompt="Todos os ambientes"
-            options={Enum.map(@environments, &{"#{&1.app.name} / #{&1.name}", &1.id})}
+            options={Enum.map(@app.environments, &{&1.name, &1.id})}
           />
           <.input
             field={@filter_form[:provider]}
@@ -195,7 +203,7 @@ defmodule CourierWeb.FailureLive do
         <.link
           :for={f <- @failures}
           id={f.id}
-          navigate={~p"/emails/#{f.email}"}
+          navigate={~p"/apps/#{@app}/emails/#{f.email}"}
           class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-base-300 px-4 py-2.5 first:border-t-0 hover:bg-base-200"
         >
           <span class="w-32 shrink-0">
@@ -204,9 +212,7 @@ defmodule CourierWeb.FailureLive do
           <span class="flex min-w-0 flex-[1_1_260px] flex-col">
             <span class="truncate text-sm font-semibold">{f.email.subject}</span>
             <span class="truncate text-xs text-neutral">
-              {f.address} · {f.email.environment.app.name} / {f.email.environment.name}<span :if={
-                f.email.provider
-              }> · {ChannelConfig.provider_label(f.email.provider)}</span>
+              {f.address} · {f.email.environment.name}<span :if={f.email.provider}> · {ChannelConfig.provider_label(f.email.provider)}</span>
             </span>
           </span>
           <code class="min-w-0 flex-[1_1_280px] truncate text-xs text-neutral">{f.reason}</code>
@@ -219,7 +225,10 @@ defmodule CourierWeb.FailureLive do
           <span class="tabular text-xs text-neutral">
             Mostrando {Format.number(length(@failures))} de {Format.number(@total)}
           </span>
-          <.button :if={@more?} patch={~p"/falhas?#{Map.put(@params, "limit", @limit + 50)}"}>
+          <.button
+            :if={@more?}
+            patch={~p"/apps/#{@app}/falhas?#{Map.put(@params, "limit", @limit + 50)}"}
+          >
             Carregar mais
           </.button>
         </div>

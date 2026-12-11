@@ -96,14 +96,14 @@ defmodule CourierWeb.ChartComponents do
               fill="none"
             />
           </svg>
-          <.link
+          <div
             :for={band <- @bands}
-            navigate={band.to}
-            tabindex="-1"
             class="chart-band group absolute top-[4%] bottom-[8%]"
             style={"left: #{band.left}%; width: #{band.width}%"}
           >
-            <span class="sr-only">Ver os e-mails de {band.title}</span>
+            <.link :if={band.to} navigate={band.to} tabindex="-1" class="absolute inset-0">
+              <span class="sr-only">Ver os e-mails de {band.title}</span>
+            </.link>
             <span class={[
               "pointer-events-none invisible absolute top-1/4 z-10 flex flex-col gap-1.5 rounded-field border border-base-300 bg-base-100 px-3 py-2.5 text-xs whitespace-nowrap text-base-content shadow-md group-hover:visible",
               if(band.flip, do: "right-full mr-2", else: "left-full ml-2")
@@ -117,7 +117,7 @@ defmodule CourierWeb.ChartComponents do
                 </span>
               </span>
             </span>
-          </.link>
+          </div>
         </div>
         <div class="tabular relative h-4 text-[11px] text-neutral" aria-hidden="true">
           <span

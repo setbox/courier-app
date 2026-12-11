@@ -241,7 +241,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
 
     refute has_element?(lv, "#environment-#{environment.id}")
 
-    {:ok, lv, _html} = live(conn, ~p"/emails?#{[app_id: environment.app_id]}")
+    {:ok, lv, _html} = live(conn, ~p"/apps/#{environment.app_id}/emails")
     assert has_element?(lv, "#email-#{email.id}")
     refute has_element?(lv, "option[value='#{environment.id}']")
 

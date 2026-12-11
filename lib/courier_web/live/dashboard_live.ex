@@ -155,20 +155,22 @@ defmodule CourierWeb.DashboardLive do
   defp full_label(date, :day), do: Calendar.strftime(date, "%d/%m/%Y")
   defp full_label(date, :month), do: "#{label(date, :month)}/#{date.year}"
 
-  defp emails_path(date, bucket, params) do
+  defp emails_path(date, bucket, %{"app_id" => app_id} = params) do
     last = if bucket == :month, do: Date.end_of_month(date), else: date
 
     query =
       params
-      |> Map.take(["app_id", "environment_id"])
+      |> Map.take(["environment_id"])
       |> Map.merge(%{
         "from_date" => "#{date}T00:00",
         "to_date" => "#{last}T23:59",
         "hide_local" => "true"
       })
 
-    ~p"/emails?#{query}"
+    ~p"/apps/#{app_id}/emails?#{query}"
   end
+
+  defp emails_path(_date, _bucket, _params), do: nil
 
   defp with_values(definitions, points) do
     Enum.map(

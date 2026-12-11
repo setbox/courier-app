@@ -221,10 +221,18 @@ defmodule Courier.Core.Emails do
     end
   end
 
-  def get_email!(id) do
+  def get_email!(id), do: Email |> Repo.get!(id) |> preload_email()
+
+  def get_app_email!(app_id, id) do
     Email
+    |> join(:inner, [e], env in assoc(e, :environment))
+    |> where([e, env], env.app_id == ^app_id)
     |> Repo.get!(id)
-    |> Repo.preload([:recipients, :template, events: [:recipient], environment: :app])
+    |> preload_email()
+  end
+
+  defp preload_email(email) do
+    Repo.preload(email, [:recipients, :template, events: [:recipient], environment: :app])
   end
 
   def list_events(%Email{id: email_id}) do
@@ -737,6 +745,9 @@ defmodule Courier.Core.Emails do
       {:environment_id, id}, q when is_binary(id) ->
         where(q, ^environment_condition(source, id))
 
+      {:app_id, id}, q when is_binary(id) ->
+        where(q, ^app_condition(source, id))
+
       {:provider, p}, q when is_atom(p) and not is_nil(p) ->
         where(q, ^provider_condition(source, p))
 
@@ -750,6 +761,15 @@ defmodule Courier.Core.Emails do
 
   defp environment_condition(:email, id), do: dynamic([e], e.environment_id == ^id)
   defp environment_condition(:recipient, id), do: dynamic([email: e], e.environment_id == ^id)
+
+  defp app_condition(:email, id),
+    do: dynamic([e], e.environment_id in subquery(app_environments(id)))
+
+  defp app_condition(:recipient, id),
+    do: dynamic([email: e], e.environment_id in subquery(app_environments(id)))
+
+  defp app_environments(id),
+    do: from(env in Environment, where: env.app_id == ^id, select: env.id)
 
   defp provider_condition(:email, provider), do: dynamic([e], e.provider == ^provider)
   defp provider_condition(:recipient, provider), do: dynamic([email: e], e.provider == ^provider)

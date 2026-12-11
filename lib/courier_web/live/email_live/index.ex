@@ -1,24 +1,27 @@
 defmodule CourierWeb.EmailLive.Index do
   use CourierWeb, :live_view
 
+  import CourierWeb.AppComponents
+
   alias Courier.Core.{Apps, Emails}
-  alias Courier.Core.Apps.Environment
   alias CourierWeb.Format
 
-  @filters ~w(app_id environment_id status to from_date to_date hide_local)
+  @filters ~w(environment_id status to from_date to_date hide_local)
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(%{"app_id" => app_id}, _session, socket) do
+    app = Apps.get_app!(app_id)
+
     {:ok,
      socket
-     |> assign(:page_title, "E-mails")
-     |> assign(:environments, Apps.list_environments_with_deleted())}
+     |> assign(:page_title, "E-mails · #{app.name}")
+     |> assign(:app, app)}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
-    filters = params |> Map.take(@filters) |> with_app(socket.assigns.environments)
-    {emails, next_cursor} = Emails.list_emails(to_keyword(filters))
+    filters = Map.take(params, @filters)
+    {emails, next_cursor} = Emails.list_emails(to_keyword(socket.assigns.app, filters))
 
     {:noreply,
      socket
@@ -30,18 +33,15 @@ defmodule CourierWeb.EmailLive.Index do
 
   @impl true
   def handle_event("filter", %{"filters" => filters}, socket) do
-    filters =
-      if blank_to_nil(filters["app_id"]) != socket.assigns.filters["app_id"],
-        do: Map.delete(filters, "environment_id"),
-        else: filters
-
     query = filters |> Map.take(@filters) |> Enum.reject(fn {_k, v} -> v in ["", "false"] end)
-    {:noreply, push_patch(socket, to: ~p"/emails?#{query}")}
+    {:noreply, push_patch(socket, to: ~p"/apps/#{socket.assigns.app}/emails?#{query}")}
   end
 
   def handle_event("more", _params, socket) do
     {emails, next_cursor} =
-      Emails.list_emails(to_keyword(socket.assigns.filters), cursor: socket.assigns.next_cursor)
+      Emails.list_emails(to_keyword(socket.assigns.app, socket.assigns.filters),
+        cursor: socket.assigns.next_cursor
+      )
 
     {:noreply,
      socket
@@ -49,38 +49,19 @@ defmodule CourierWeb.EmailLive.Index do
      |> assign(:next_cursor, next_cursor)}
   end
 
-  defp to_keyword(filters) do
-    Enum.map(filters, fn
+  defp to_keyword(app, filters) do
+    filters
+    |> Enum.map(fn
       {"from_date", value} -> {:from_date, Format.parse_local(value)}
       {"to_date", value} -> {:to_date, Format.parse_local(value, :end)}
       {"hide_local", value} -> {:hide_local, value == "true"}
       {key, value} -> {String.to_existing_atom(key), value}
     end)
+    |> Enum.concat(app_id: app.id)
   end
 
-  defp with_app(%{"environment_id" => id} = filters, environments) do
-    case Enum.find(environments, &(&1.id == id)) do
-      nil -> filters
-      environment -> Map.put(filters, "app_id", environment.app_id)
-    end
-  end
-
-  defp with_app(filters, _environments), do: filters
-
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(value), do: value
-
-  defp app_options(environments) do
-    apps = environments |> Enum.map(& &1.app) |> Enum.uniq_by(& &1.id)
-    [{"Todas as aplicações", ""} | Enum.map(apps, &{&1.name, &1.id})]
-  end
-
-  defp environment_options(environments, app_id) do
-    environments =
-      Enum.filter(environments, &(&1.app_id == app_id and not Environment.deleted?(&1)))
-
-    [{"Todos os ambientes", ""} | Enum.map(environments, &{&1.name, &1.id})]
-  end
+  defp environment_options(app),
+    do: [{"Todos os ambientes", ""} | Enum.map(app.environments, &{&1.name, &1.id})]
 
   defp status_options do
     [
@@ -96,11 +77,14 @@ defmodule CourierWeb.EmailLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:emails}>
-      <.header>
-        E-mails
-        <:subtitle>Tudo o que as aplicações enviaram pelo Courier nos últimos 90 dias.</:subtitle>
-      </.header>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@app}
+    >
+      <.app_header app={@app} aba={:emails} />
 
       <.card class="p-4">
         <.form
@@ -111,17 +95,10 @@ defmodule CourierWeb.EmailLive.Index do
           class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           <.input
-            field={@filter_form[:app_id]}
-            type="select"
-            label="Aplicação"
-            options={app_options(@environments)}
-          />
-          <.input
             field={@filter_form[:environment_id]}
             type="select"
             label="Ambiente"
-            options={environment_options(@environments, @filters["app_id"])}
-            disabled={is_nil(@filters["app_id"])}
+            options={environment_options(@app)}
           />
           <.input
             field={@filter_form[:status]}
@@ -158,13 +135,13 @@ defmodule CourierWeb.EmailLive.Index do
         <.link
           :for={email <- @emails}
           id={"email-#{email.id}"}
-          navigate={~p"/emails/#{email}"}
+          navigate={~p"/apps/#{@app}/emails/#{email}"}
           class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-base-300 px-4 py-2.5 first:border-t-0 hover:bg-base-200"
         >
           <div class="min-w-0 flex-[1_1_360px] space-y-0.5">
             <span class="block truncate font-bold">{email.subject}</span>
             <p class="truncate text-xs text-neutral">
-              {recipients(email)} · {email.environment.app.name} / {email.environment.name}
+              {recipients(email)} · {email.environment.name}
             </p>
           </div>
           <span class="tabular text-sm text-neutral">{Format.datetime(email.inserted_at)}</span>

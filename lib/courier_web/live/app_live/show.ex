@@ -1,10 +1,12 @@
 defmodule CourierWeb.AppLive.Show do
   use CourierWeb, :live_view
 
+  import CourierWeb.AppComponents
+
   alias Courier.Core.Apps
 
   @impl true
-  def mount(%{"id" => id}, _session, socket) do
+  def mount(%{"app_id" => id}, _session, socket) do
     app = Apps.get_app!(id)
 
     {:ok,
@@ -16,18 +18,20 @@ defmodule CourierWeb.AppLive.Show do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
-      <.back_link navigate={~p"/apps"}>Aplicações</.back_link>
-
-      <.header>
-        {@app.name}
-        <:subtitle>Identificador <code>{@app.slug}</code></:subtitle>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@app}
+    >
+      <.app_header app={@app} aba={:environments}>
         <:novo>
           <.button variant="primary" navigate={~p"/apps/#{@app}/environments/new"}>
             Novo ambiente
           </.button>
         </:novo>
-      </.header>
+      </.app_header>
 
       <.empty_state :if={@app.environments == []} icon="ti-stack-2" title="Nenhum ambiente ainda.">
         Cada ambiente tem o seu token, a sua configuração de e-mail e o seu webhook.

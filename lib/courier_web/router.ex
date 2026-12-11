@@ -74,29 +74,29 @@ defmodule CourierWeb.Router do
     pipe_through [:browser, :require_authenticated_user]
 
     live_session :require_authenticated_user,
-      on_mount: [{CourierWeb.UserAuth, :require_authenticated}] do
+      on_mount: [{CourierWeb.UserAuth, :require_authenticated}, CourierWeb.AppNav] do
       live "/", DashboardLive
       live "/apps", AppLive.Index
       live "/apps/new", AppLive.Form, :new
-      live "/apps/:id", AppLive.Show
-      live "/apps/:id/edit", AppLive.Form, :edit
+      live "/apps/:app_id", AppLive.Show
+      live "/apps/:app_id/edit", AppLive.Form, :edit
       live "/apps/:app_id/environments/new", EnvironmentLive.Form, :new
       live "/apps/:app_id/environments/:id", EnvironmentLive.Show
       live "/apps/:app_id/environments/:id/edit", EnvironmentLive.Form, :edit
       live "/apps/:app_id/environments/:id/email", EnvironmentLive.EmailConfig
       live "/apps/:app_id/environments/:id/recipients", EnvironmentLive.Recipients
       live "/apps/:app_id/environments/:id/webhook", EnvironmentLive.Webhook
-      live "/templates", TemplateLive.Index
-      live "/templates/new", TemplateLive.Form, :new
-      live "/templates/:id", TemplateLive.Show
-      live "/templates/:id/edit", TemplateLive.Form, :edit
-      live "/emails", EmailLive.Index
-      live "/emails/:id", EmailLive.Show
-      live "/falhas", FailureLive
+      live "/apps/:app_id/emails", EmailLive.Index
+      live "/apps/:app_id/emails/:id", EmailLive.Show
+      live "/apps/:app_id/falhas", FailureLive
+      live "/apps/:app_id/templates", TemplateLive.Index
+      live "/apps/:app_id/templates/new", TemplateLive.Form, :new
+      live "/apps/:app_id/templates/:id", TemplateLive.Show
+      live "/apps/:app_id/templates/:id/edit", TemplateLive.Form, :edit
+      live "/apps/:app_id/providers", ProviderLive.Index
+      live "/apps/:app_id/providers/:provider", ProviderLive.Show
       live "/mcp-acesso", McpLive
       live "/auditoria", AuditLive
-      live "/providers", ProviderLive.Index
-      live "/providers/:provider", ProviderLive.Show
     end
 
     get "/oauth/authorize", OAuthConsentController, :show

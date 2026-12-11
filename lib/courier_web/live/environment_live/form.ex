@@ -63,7 +63,13 @@ defmodule CourierWeb.EnvironmentLive.Form do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:apps}>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:apps}
+      apps={@nav_apps}
+      app={@app}
+    >
       <.back_link navigate={~p"/apps/#{@app}"}>{@app.name}</.back_link>
 
       <.header>
