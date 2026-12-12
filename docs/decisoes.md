@@ -49,9 +49,12 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
 - **Tudo dentro da aplicação** (2026-12-11): o menu tem só Aplicações e Ajustes, e o logo abre o Painel.
   `/apps` abre a primeira aplicação da lista, e "Nova aplicação" fica no fim do menu lateral.
   A aplicação tem as abas Ambientes, E-mails, Falhas, Templates e Providers, com rotas em
-  `/apps/:app_id/...`; as rotas antigas (`/emails`, `/falhas`, `/templates`, `/providers`) deixaram de
-  existir. O clique no dia do gráfico do Painel só abre os e-mails com uma aplicação escolhida no
-  filtro, porque não há mais lista com os e-mails de todas. O MCP continua consultando todas.
+  `/apps/:app_id/...`; as rotas antigas (`/falhas`, `/templates`, `/providers`) deixaram de
+  existir. O clique no dia do gráfico do Painel abre os e-mails daquele dia: na aba E-mails da
+  aplicação, se houver uma escolhida no filtro, ou na lista global. O MCP continua consultando todas.
+- **Lista global de e-mails pelo gráfico** (2026-12-12): `/emails` mostra os e-mails de todas as
+  aplicações, com filtro de aplicação e ambiente. Não tem item no menu: a entrada é o clique no dia do
+  gráfico do Painel sem aplicação no filtro. O detalhe do e-mail continua dentro da aplicação.
 - **Aba Providers é só visão** (2026-11-19): lista os providers e os ambientes que usam cada um.
   A credencial continua por ambiente; não há conta de provider compartilhada.
 - **Credencial do provider cifrada com Cloak** (`Courier.Vault`, chave em `CLOAK_KEY`). A tela mostra

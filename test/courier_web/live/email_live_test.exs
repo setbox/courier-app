@@ -54,6 +54,39 @@ defmodule CourierWeb.EmailLiveTest do
     end
   end
 
+  test "lists the emails of all apps and filters by app and environment", %{
+    conn: conn,
+    environment: environment,
+    email: email
+  } do
+    {other, _token} = configured_environment_fixture()
+    other_email = email_fixture(other)
+
+    {:ok, lv, _html} = live(conn, ~p"/emails")
+    assert has_element?(lv, "#email-#{email.id}")
+    assert has_element?(lv, "#email-#{other_email.id}")
+    assert has_element?(lv, "#filter_form select[name='filters[environment_id]'][disabled]")
+
+    lv |> form("#filter_form", filters: %{app_id: environment.app_id}) |> render_change()
+    assert_patch(lv, ~p"/emails?#{[app_id: environment.app_id]}")
+    assert has_element?(lv, "#email-#{email.id}")
+    refute has_element?(lv, "#email-#{other_email.id}")
+
+    lv
+    |> form("#filter_form",
+      filters: %{app_id: environment.app_id, environment_id: environment.id}
+    )
+    |> render_change()
+
+    assert_patch(
+      lv,
+      ~p"/emails?#{[app_id: environment.app_id, environment_id: environment.id]}"
+    )
+
+    lv |> element("#email-#{email.id}") |> render_click()
+    assert_redirect(lv, ~p"/apps/#{environment.app_id}/emails/#{email}")
+  end
+
   test "filters by date and time in Brasília time", %{
     conn: conn,
     environment: environment,
