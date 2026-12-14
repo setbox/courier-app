@@ -157,6 +157,9 @@ defmodule Courier.MCP do
   def error_text(:provider_not_configured),
     do: "O ambiente não tem provider de e-mail configurado."
 
+  def error_text(:provider_inactive),
+    do: "O provider está inativo na lista global e não pode ser adicionado ao ambiente."
+
   def error_text(:storage_unavailable), do: "O armazenamento do corpo falhou. Tente de novo."
 
   def error_text({:recipient_not_allowed, addresses}),

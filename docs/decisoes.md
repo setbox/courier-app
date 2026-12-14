@@ -62,6 +62,15 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
 - **Lista global de e-mails pelo gráfico** (2026-12-12): `/emails` mostra os e-mails de todas as
   aplicações, com filtro de aplicação e ambiente. Não tem item no menu: a entrada é o clique no dia do
   gráfico do Painel sem aplicação no filtro. O detalhe do e-mail continua dentro da aplicação.
+- **Providers globais, credencial no ambiente** (2026-12-14): a tabela `providers` é a lista global,
+  em Ajustes > Providers (`/providers`), sem credencial. Cada linha é uma integração que o Courier já
+  sabe usar (Postmark, Brevo, Sandbox), com descrição e ativo. O nome é fixo pela integração, para o
+  histórico e os filtros não mudarem de nome. Provider inativo não pode ser adicionado a ambiente
+  nenhum até ser reativado; quem já usa continua enviando e editando. Na aba Providers do ambiente
+  aparecem só os configurados, com "Adicionar provider" (ativos que o ambiente ainda não tem),
+  Editar, Definir como padrão e Remover. Remover apaga a configuração e a credencial, avisa para
+  tirar o webhook no provider e nunca vale para o padrão: troca-se o padrão antes. Excluir o
+  ambiente fica só na aba Configurações. O MCP `list_providers` lê a tabela e diz se está ativo.
 - **Aba Providers é só visão** (2026-11-19, removida em 2026-12-14): listava os providers e os
   ambientes que usam cada um; o provider padrão passou para a lista de ambientes. A credencial
   continua por ambiente; não há conta de provider compartilhada.

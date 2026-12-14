@@ -94,6 +94,9 @@ defmodule CourierWeb.Router do
       live "/apps/:app_id/templates/new", TemplateLive.Form, :new
       live "/apps/:app_id/templates/:id", TemplateLive.Show
       live "/apps/:app_id/templates/:id/edit", TemplateLive.Form, :edit
+      live "/providers", ProviderLive.Index
+      live "/providers/new", ProviderLive.Form, :new
+      live "/providers/:id/edit", ProviderLive.Form, :edit
       live "/mcp-acesso", McpLive
       live "/auditoria", AuditLive
     end

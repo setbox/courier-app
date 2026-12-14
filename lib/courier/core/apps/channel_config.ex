@@ -42,16 +42,6 @@ defmodule Courier.Core.Apps.ChannelConfig do
   def provider_label(:brevo), do: "Brevo"
   def provider_label(:sandbox), do: "Sandbox do Courier"
 
-  def provider_description(:postmark),
-    do: "E-mail transacional com eventos de entrega, bounce, spam, abertura e clique."
-
-  def provider_description(:brevo),
-    do:
-      "E-mail transacional com eventos de entrega, bounce, spam, abertura e clique; rastreio ligado na conta do Brevo."
-
-  def provider_description(:sandbox),
-    do: "Para testes: o Courier guarda o e-mail e não envia; o conteúdo fica na tela de E-mails."
-
   def webhook_error(%__MODULE__{provider: :postmark, postmark_webhook_error: error})
       when is_binary(error),
       do: error

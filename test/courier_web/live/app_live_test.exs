@@ -76,8 +76,7 @@ defmodule CourierWeb.AppLiveTest do
       |> render_submit()
       |> follow_redirect(conn)
 
-    assert html =~ "Configure um provider"
-    refute html =~ "<form"
+    assert html =~ "Adicione um provider"
   end
 
   test "lists the environments with the default provider and opens their emails", %{conn: conn} do

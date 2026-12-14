@@ -1,6 +1,6 @@
 defmodule Courier.MCP.Tools.ListProviders do
   @moduledoc """
-  Providers de e-mail do Courier (postmark, brevo, sandbox) e os ambientes que usam cada um.
+  Providers de e-mail cadastrados no Courier (postmark, brevo, sandbox), se estão ativos e os ambientes que usam cada um. Provider inativo não pode ser adicionado a novos ambientes; quem já usa continua enviando.
   """
 
   use Anubis.Server.Component, type: :tool, annotations: %{"readOnlyHint" => true}
@@ -17,14 +17,15 @@ defmodule Courier.MCP.Tools.ListProviders do
   def execute(_params, frame) do
     MCP.with_user(frame, fn _user ->
       providers =
-        Enum.map(ChannelConfig.providers(), fn provider ->
+        Enum.map(Apps.list_providers(), fn provider ->
           %{
-            provider: provider,
-            nome: ChannelConfig.provider_label(provider),
-            descricao: ChannelConfig.provider_description(provider),
+            provider: provider.adapter,
+            nome: ChannelConfig.provider_label(provider.adapter),
+            descricao: provider.description,
+            ativo: provider.active,
             ambientes:
               Enum.map(
-                Apps.list_environments_using(provider),
+                Apps.list_environments_using(provider.adapter),
                 &%{id: &1.id, nome: Data.environment_label(&1)}
               )
           }

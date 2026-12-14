@@ -139,7 +139,12 @@ defmodule CourierWeb.Layouts do
   defp areas do
     [
       %{keys: [:apps], label: "Aplicações", icon: "ti-apps", path: ~p"/apps"},
-      %{keys: [:mcp, :audit], label: "Ajustes", icon: "ti-settings", path: ~p"/mcp-acesso"}
+      %{
+        keys: [:providers, :mcp, :audit],
+        label: "Ajustes",
+        icon: "ti-settings",
+        path: ~p"/providers"
+      }
     ]
   end
 
@@ -154,8 +159,14 @@ defmodule CourierWeb.Layouts do
     end
   end
 
-  defp itens(%{keys: [:mcp, :audit]}, %{active: active}) do
+  defp itens(%{keys: [:providers, :mcp, :audit]}, %{active: active}) do
     [
+      %{
+        label: "Providers",
+        path: ~p"/providers",
+        icon: "ti-plug-connected",
+        active: active == :providers
+      },
       %{
         label: "Acesso pelo MCP",
         path: ~p"/mcp-acesso",

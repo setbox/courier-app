@@ -2,7 +2,7 @@ defmodule Courier.Core.Apps do
   import Ecto.Query, warn: false
 
   alias Courier.Connectors.{Brevo, Postmark}
-  alias Courier.Core.Apps.{App, ChannelConfig, Environment}
+  alias Courier.Core.Apps.{App, ChannelConfig, Environment, Provider}
   alias Courier.Core.Emails.Email
   alias Courier.Core.Stats.DailyStat
   alias Courier.Core.Tokens
@@ -40,6 +40,50 @@ defmodule Courier.Core.Apps do
         select: {e.id, c.provider}
     )
     |> Map.new()
+  end
+
+  def list_providers do
+    Provider
+    |> Repo.all()
+    |> Enum.sort_by(&Enum.find_index(ChannelConfig.providers(), fn p -> p == &1.adapter end))
+  end
+
+  def get_provider!(id), do: Repo.get!(Provider, id)
+
+  def get_provider_by_adapter(adapter), do: Repo.get_by(Provider, adapter: adapter)
+
+  def unregistered_adapters do
+    registered = Repo.all(from p in Provider, select: p.adapter)
+    ChannelConfig.providers() -- registered
+  end
+
+  def change_provider(provider, attrs \\ %{})
+
+  def change_provider(%Provider{id: nil} = provider, attrs),
+    do: Provider.create_changeset(provider, attrs)
+
+  def change_provider(%Provider{} = provider, attrs), do: Provider.changeset(provider, attrs)
+
+  def create_provider(attrs),
+    do: %Provider{} |> Provider.create_changeset(attrs) |> Repo.insert()
+
+  def update_provider(%Provider{} = provider, attrs),
+    do: provider |> Provider.changeset(attrs) |> Repo.update()
+
+  def set_provider_active(%Provider{} = provider, active),
+    do: provider |> Ecto.Changeset.change(active: active) |> Repo.update()
+
+  def available_providers(%Environment{id: environment_id}) do
+    Repo.all(
+      from p in Provider,
+        left_join: c in ChannelConfig,
+        on:
+          c.environment_id == ^environment_id and c.channel == :email and
+            c.provider == p.adapter,
+        where: p.active and is_nil(c.id),
+        select: p.adapter
+    )
+    |> then(fn adapters -> Enum.filter(ChannelConfig.providers(), &(&1 in adapters)) end)
   end
 
   def list_environments_not_using(provider) do
@@ -266,15 +310,27 @@ defmodule Courier.Core.Apps do
   def save_email_config(%Environment{} = environment, attrs, inbound_url) do
     active = email_config(environment)
     provider = requested_provider(attrs) || (active && active.provider) || :postmark
+    config = email_config_for_edit(environment, provider)
 
-    changeset =
-      environment
-      |> email_config_for_edit(provider)
-      |> ChannelConfig.email_changeset(attrs)
-      |> activate_first(active)
+    if config.id || provider in available_providers(environment) do
+      changeset =
+        config
+        |> ChannelConfig.email_changeset(attrs)
+        |> activate_first(active)
 
-    with {:ok, config} <- Repo.insert_or_update(changeset) do
-      {:ok, register_webhook(config, inbound_url)}
+      with {:ok, config} <- Repo.insert_or_update(changeset) do
+        {:ok, register_webhook(config, inbound_url)}
+      end
+    else
+      {:error, :provider_inactive}
+    end
+  end
+
+  def delete_email_config(%Environment{} = environment, provider) do
+    case email_config(environment, provider) do
+      nil -> {:error, :not_found}
+      %ChannelConfig{active: true} -> {:error, :default_provider}
+      config -> Repo.delete(config)
     end
   end
 

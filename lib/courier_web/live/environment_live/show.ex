@@ -58,6 +58,35 @@ defmodule CourierWeb.EnvironmentLive.Show do
     end
   end
 
+  def handle_event("add_provider", %{"provider" => provider}, socket) do
+    case Enum.find(socket.assigns.available, &(Atom.to_string(&1) == provider)) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Escolha um provider da lista.")}
+
+      provider ->
+        {:noreply, push_navigate(socket, to: email_path(socket.assigns.environment, provider))}
+    end
+  end
+
+  def handle_event("remove_provider", %{"provider" => provider}, socket) do
+    config = find_config(socket, provider)
+
+    case Apps.delete_email_config(socket.assigns.environment, config.provider) do
+      {:ok, config} ->
+        {:noreply,
+         socket
+         |> assign_configs()
+         |> put_flash(:info, removed_message(config))}
+
+      {:error, :default_provider} ->
+        {:noreply,
+         put_flash(socket, :error, "Defina outro provider como padrão antes de remover este.")}
+
+      {:error, :not_found} ->
+        {:noreply, assign_configs(socket)}
+    end
+  end
+
   def handle_event("regenerate_secret", _params, socket) do
     {:ok, environment, secret} = Apps.regenerate_webhook_secret(socket.assigns.environment)
 
@@ -92,19 +121,32 @@ defmodule CourierWeb.EnvironmentLive.Show do
   defp deleted_text(:soft_deleted),
     do: "Ambiente excluído. O histórico e as contagens continuam."
 
-  defp assign_configs(socket),
-    do: assign(socket, :configs, Apps.list_email_configs(socket.assigns.environment))
+  defp assign_configs(socket) do
+    environment = socket.assigns.environment
+
+    socket
+    |> assign(:configs, Apps.list_email_configs(environment))
+    |> assign(:available, Apps.available_providers(environment))
+  end
+
+  defp removed_message(config) do
+    [
+      "#{ChannelConfig.provider_label(config.provider)} removido do ambiente.",
+      ChannelConfig.webhook_removal_notice([config], :removed)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" ")
+  end
 
   defp find_config(socket, provider),
     do: Enum.find(socket.assigns.configs, &(Atom.to_string(&1.provider) == provider))
 
-  defp provider_rows(configs) do
-    missing = ChannelConfig.providers() -- Enum.map(configs, & &1.provider)
-    Enum.map(configs, &{&1.provider, &1}) ++ Enum.map(missing, &{&1, nil})
-  end
-
   defp email_path(environment, provider),
     do: ~p"/apps/#{environment.app}/environments/#{environment}/email?#{[provider: provider]}"
+
+  defp remove_confirm(provider),
+    do:
+      "A configuração e a credencial do #{ChannelConfig.provider_label(provider)} saem deste ambiente, sem volta. O histórico dos e-mails continua. Remover?"
 
   defp use_confirm(:sandbox),
     do: "O Courier vai guardar os e-mails sem enviar a ninguém, inclusive os da fila. Continuar?"
@@ -130,45 +172,79 @@ defmodule CourierWeb.EnvironmentLive.Show do
 
       <p :if={@tab == :providers} class="text-sm text-neutral">
         {if @configs == [],
-          do: "Configure um provider para este ambiente poder enviar.",
+          do: "Adicione um provider para este ambiente poder enviar.",
           else: "Os e-mails saem pelo provider padrão. Os outros ficam guardados para trocar."}
       </p>
 
       <.card :if={@tab == :providers} id="providers">
         <div
-          :for={{provider, config} <- provider_rows(@configs)}
-          id={"provider-#{provider}"}
+          :for={config <- @configs}
+          id={"provider-#{config.provider}"}
           class="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-base-300 p-4 first:border-t-0"
         >
           <div class="min-w-0 flex-[1_1_280px] space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="font-semibold">{ChannelConfig.provider_label(provider)}</h2>
-              <.pilula :if={config && config.active} estado={:ok}>Padrão</.pilula>
-              <.pilula :if={config && ChannelConfig.webhook_error(config)} estado={:erro}>
+              <h2 class="font-semibold">{ChannelConfig.provider_label(config.provider)}</h2>
+              <.pilula :if={config.active} estado={:ok}>Padrão</.pilula>
+              <.pilula :if={ChannelConfig.webhook_error(config)} estado={:erro}>
                 Webhook com erro
               </.pilula>
             </div>
             <p class="text-sm break-words text-neutral">
-              {if config,
-                do: "Remetente: #{config.from_name} <#{config.from_email}>",
-                else: "Não configurado"}
+              Remetente: {config.from_name} &lt;{config.from_email}&gt;
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
             <.button
-              :if={config && !config.active}
-              id={"use-#{provider}"}
+              :if={!config.active}
+              id={"use-#{config.provider}"}
               phx-click="use_provider"
-              phx-value-provider={provider}
-              data-confirm={use_confirm(provider)}
+              phx-value-provider={config.provider}
+              data-confirm={use_confirm(config.provider)}
             >
               Definir como padrão
             </.button>
-            <.button id={"edit-#{provider}"} navigate={email_path(@environment, provider)}>
-              {if config, do: "Editar", else: "Configurar"}
+            <.button
+              id={"edit-#{config.provider}"}
+              navigate={email_path(@environment, config.provider)}
+            >
+              Editar
+            </.button>
+            <.button
+              :if={!config.active}
+              id={"remove-#{config.provider}"}
+              variant="destrutivo"
+              phx-click="remove_provider"
+              phx-value-provider={config.provider}
+              data-confirm={remove_confirm(config.provider)}
+            >
+              Remover
             </.button>
           </div>
         </div>
+
+        <.form
+          :if={@available != []}
+          for={%{}}
+          id="add-provider"
+          phx-submit="add_provider"
+          class={[
+            "flex flex-wrap items-end gap-x-2 p-4",
+            @configs != [] && "border-t border-base-300"
+          ]}
+        >
+          <div class="min-w-0 flex-[0_1_280px]">
+            <.input
+              type="select"
+              name="provider"
+              value=""
+              label="Adicionar provider"
+              prompt="Escolha um provider"
+              options={Enum.map(@available, &{ChannelConfig.provider_label(&1), &1})}
+            />
+          </div>
+          <div class="mb-2"><.button>Adicionar</.button></div>
+        </.form>
       </.card>
 
       <.card_section :if={@tab == :settings} title="Token de envio">
@@ -303,7 +379,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
         </div>
       </.card_section>
 
-      <.acoes>
+      <.acoes :if={@tab == :settings}>
         <:destrutiva>
           <.button
             id="delete-environment"

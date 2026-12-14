@@ -470,4 +470,57 @@ defmodule Courier.Core.AppsTest do
       assert [_] = Webhooks.list_deliveries(other)
     end
   end
+
+  describe "global providers" do
+    test "lists the registered providers in the catalog order" do
+      assert Enum.map(Apps.list_providers(), & &1.adapter) == [:postmark, :brevo, :sandbox]
+      assert Apps.unregistered_adapters() == []
+
+      assert {:error, changeset} =
+               Apps.create_provider(%{"adapter" => "brevo", "description" => "Outro"})
+
+      assert "já está cadastrado" in errors_on(changeset).adapter
+    end
+
+    test "an inactive provider cannot be added until it is reactivated" do
+      environment = environment_fixture()
+      brevo = Apps.get_provider_by_adapter(:brevo)
+      {:ok, brevo} = Apps.set_provider_active(brevo, false)
+
+      assert Apps.available_providers(environment) == [:postmark, :sandbox]
+
+      attrs = %{"provider" => "brevo", "server_token" => "xkeysib-1", "from_email" => "a@b.com"}
+      assert {:error, :provider_inactive} = Apps.save_email_config(environment, attrs, "u")
+
+      {:ok, _brevo} = Apps.set_provider_active(brevo, true)
+      assert {:ok, %{provider: :brevo}} = Apps.save_email_config(environment, attrs, "u")
+      assert Apps.available_providers(environment) == [:postmark, :sandbox]
+    end
+
+    test "an environment keeps using a provider inactivated later" do
+      {environment, _token} = brevo_environment_fixture()
+      {:ok, _} = Apps.set_provider_active(Apps.get_provider_by_adapter(:brevo), false)
+
+      attrs = %{"provider" => "brevo", "from_email" => "outro@exemplo.com.br"}
+
+      assert {:ok, %{from_email: "outro@exemplo.com.br"}} =
+               Apps.save_email_config(environment, attrs, "u")
+
+      assert Apps.email_config(environment).provider == :brevo
+    end
+  end
+
+  describe "removing a provider from the environment" do
+    test "removes a configured provider but never the default one" do
+      {environment, _token} = configured_environment_fixture()
+      attrs = %{"provider" => "brevo", "server_token" => "xkeysib-1"}
+      {:ok, _} = Apps.save_email_config(environment, attrs, "u")
+
+      assert {:error, :default_provider} = Apps.delete_email_config(environment, :postmark)
+      assert {:ok, %{provider: :brevo}} = Apps.delete_email_config(environment, :brevo)
+      assert {:error, :not_found} = Apps.delete_email_config(environment, :brevo)
+      assert [%{provider: :postmark, active: true}] = Apps.list_email_configs(environment)
+      assert :brevo in Apps.available_providers(environment)
+    end
+  end
 end

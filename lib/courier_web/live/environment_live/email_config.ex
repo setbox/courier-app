@@ -11,15 +11,36 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
     provider = provider(params["provider"]) || (active && active.provider) || :postmark
     config = Apps.email_config_for_edit(environment, provider)
 
-    {:ok,
-     socket
-     |> assign(:page_title, "#{ChannelConfig.provider_label(provider)} · #{environment.name}")
-     |> assign(:provider, provider)
-     |> assign(:environment, environment)
-     |> assign(:active, active)
-     |> assign(:config, config)
-     |> assign_form(Apps.change_email_config(config))}
+    if config.id || provider in Apps.available_providers(environment) do
+      {:ok, assign_config(socket, environment, provider, active, config)}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, inactive_message(provider))
+       |> push_navigate(to: ~p"/apps/#{environment.app}/environments/#{environment}")}
+    end
   end
+
+  defp assign_config(socket, environment, provider, active, config) do
+    socket
+    |> assign(:page_title, "#{ChannelConfig.provider_label(provider)} · #{environment.name}")
+    |> assign(:provider, provider)
+    |> assign(:description, provider_description(provider))
+    |> assign(:environment, environment)
+    |> assign(:active, active)
+    |> assign(:config, config)
+    |> assign_form(Apps.change_email_config(config))
+  end
+
+  defp provider_description(provider) do
+    case Apps.get_provider_by_adapter(provider) do
+      nil -> nil
+      registered -> registered.description
+    end
+  end
+
+  defp inactive_message(provider),
+    do: "O #{ChannelConfig.provider_label(provider)} está inativo e não pode ser adicionado."
 
   @impl true
   def handle_event("validate", %{"channel_config" => params}, socket) do
@@ -37,6 +58,9 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
          socket
          |> put_flash(flash_kind(config), saved_message(config, socket.assigns.active))
          |> push_navigate(to: ~p"/apps/#{environment.app}/environments/#{environment}")}
+
+      {:error, :provider_inactive} ->
+        {:noreply, put_flash(socket, :error, inactive_message(provider))}
 
       {:error, changeset} ->
         {:noreply, assign_form(socket, changeset)}
@@ -123,7 +147,7 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
 
       <.header>
         {ChannelConfig.provider_label(@provider)}
-        <:subtitle>{ChannelConfig.provider_description(@provider)}</:subtitle>
+        <:subtitle :if={@description}>{@description}</:subtitle>
       </.header>
 
       <.card class="p-4">

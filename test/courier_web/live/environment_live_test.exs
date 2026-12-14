@@ -15,10 +15,20 @@ defmodule CourierWeb.EnvironmentLiveTest do
   defp env_path(environment, suffix \\ ""),
     do: "/apps/#{environment.app_id}/environments/#{environment.id}#{suffix}"
 
-  test "the detail page has no form", %{conn: conn, environment: environment} do
-    {:ok, _lv, html} = live(conn, env_path(environment))
-    refute html =~ "<form"
-    assert html =~ "Configure um provider"
+  test "a new environment offers the active providers to add", %{
+    conn: conn,
+    environment: environment
+  } do
+    {:ok, lv, html} = live(conn, env_path(environment))
+    assert html =~ "Adicione um provider"
+    refute has_element?(lv, "#providers [id^='provider-']")
+    refute has_element?(lv, "#delete-environment")
+
+    for provider <- ~w(postmark brevo sandbox),
+        do: assert(has_element?(lv, "#add-provider option[value='#{provider}']"))
+
+    lv |> form("#add-provider", provider: "sandbox") |> render_submit()
+    assert_redirect(lv, env_path(environment, "/email?provider=sandbox"))
   end
 
   test "generates the token and shows it once", %{conn: conn, environment: environment} do
@@ -108,7 +118,8 @@ defmodule CourierWeb.EnvironmentLiveTest do
 
     assert html =~ "Configuração salva e webhook cadastrado no Brevo."
     assert has_element?(lv, "#provider-brevo", "Padrão")
-    assert has_element?(lv, "#provider-postmark", "Não configurado")
+    refute has_element?(lv, "#provider-postmark")
+    assert has_element?(lv, "#add-provider option[value='postmark']")
 
     {:ok, _lv, html} = live(conn, env_path(environment, "/email"))
     assert html =~ "/webhooks/brevo/#{environment.id}"
@@ -194,8 +205,24 @@ defmodule CourierWeb.EnvironmentLiveTest do
     refute html =~ "whsec_"
   end
 
-  test "deletes the environment without history", %{conn: conn, environment: environment} do
+  test "removes a provider that is not the default", %{conn: conn} do
+    {environment, _token} = configured_environment_fixture()
+    attrs = %{"provider" => "brevo", "server_token" => "xkeysib-1"}
+    {:ok, _} = Apps.save_email_config(environment, attrs, "u")
     {:ok, lv, _html} = live(conn, env_path(environment))
+
+    refute has_element?(lv, "#remove-postmark")
+    refute has_element?(lv, "#add-provider option[value='brevo']")
+
+    html = lv |> element("#remove-brevo") |> render_click()
+    assert html =~ "Brevo removido do ambiente."
+    assert html =~ "Remova o webhook deste ambiente no Brevo"
+    refute has_element?(lv, "#provider-brevo")
+    assert has_element?(lv, "#add-provider option[value='brevo']")
+  end
+
+  test "deletes the environment without history", %{conn: conn, environment: environment} do
+    {:ok, lv, _html} = live(conn, env_path(environment, "?aba=configuracoes"))
 
     {:ok, _lv, html} =
       lv
@@ -210,7 +237,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
 
   test "asks to remove the webhook of a configured environment never used", %{conn: conn} do
     {environment, _token} = brevo_environment_fixture()
-    {:ok, lv, _html} = live(conn, env_path(environment))
+    {:ok, lv, _html} = live(conn, env_path(environment, "?aba=configuracoes"))
 
     {:ok, _lv, html} =
       lv
@@ -226,7 +253,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
     {environment, _token} = configured_environment_fixture()
     email = email_fixture(environment)
     {:ok, _} = Courier.Core.Emails.mark_sent(email, "pm-deleted", :postmark)
-    {:ok, lv, _html} = live(conn, env_path(environment))
+    {:ok, lv, _html} = live(conn, env_path(environment, "?aba=configuracoes"))
 
     {:ok, lv, html} =
       lv
