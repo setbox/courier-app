@@ -101,7 +101,7 @@ defmodule CourierWeb.EmailLive.Show do
         <.card_section title="Envio" class="min-w-0 lg:col-span-2">
           <dl class="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[150px_minmax(0,1fr)]">
             <dt class="font-semibold text-neutral">Id</dt>
-            <dd class="break-all"><code class="text-xs">{@email.id}</code></dd>
+            <dd class="break-all"><code>{@email.id}</code></dd>
             <dt class="font-semibold text-neutral">Remetente</dt>
             <dd>{@email.from}</dd>
             <%= if @email.reply_to do %>
@@ -144,11 +144,11 @@ defmodule CourierWeb.EmailLive.Show do
             <dd class="tabular">{@email.attempts}</dd>
             <%= if @email.provider_message_id do %>
               <dt class="font-semibold text-neutral">MessageID do provider</dt>
-              <dd class="break-all"><code class="text-xs">{@email.provider_message_id}</code></dd>
+              <dd class="break-all"><code>{@email.provider_message_id}</code></dd>
             <% end %>
             <%= if @email.idempotency_key do %>
               <dt class="font-semibold text-neutral">Idempotency-Key</dt>
-              <dd class="break-all"><code class="text-xs">{@email.idempotency_key}</code></dd>
+              <dd class="break-all"><code>{@email.idempotency_key}</code></dd>
             <% end %>
             <%= if @email.tag do %>
               <dt class="font-semibold text-neutral">Tag</dt>
@@ -156,7 +156,7 @@ defmodule CourierWeb.EmailLive.Show do
             <% end %>
             <%= if @email.metadata != %{} do %>
               <dt class="font-semibold text-neutral">Metadata</dt>
-              <dd><code class="break-all text-xs">{Jason.encode!(@email.metadata)}</code></dd>
+              <dd><code class="break-all">{Jason.encode!(@email.metadata)}</code></dd>
             <% end %>
           </dl>
         </.card_section>

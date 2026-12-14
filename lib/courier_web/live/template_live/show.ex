@@ -125,7 +125,7 @@ defmodule CourierWeb.TemplateLive.Show do
               <dt class="font-semibold text-neutral">Layout</dt>
               <dd>{(@template.layout && @template.layout.code) || "-"}</dd>
               <dt class="font-semibold text-neutral">Assunto</dt>
-              <dd><code class="break-all text-xs">{@template.subject}</code></dd>
+              <dd><code class="break-all">{@template.subject}</code></dd>
             <% end %>
             <dt class="font-semibold text-neutral">Versão</dt>
             <dd class="tabular">{@template.version}</dd>
