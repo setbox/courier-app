@@ -187,12 +187,19 @@ defmodule CourierWeb.EmailLive.Show do
 
           <.card_section title="Eventos">
             <ol id="events" class="space-y-2">
-              <li :for={ev <- @email.events} class="flex flex-wrap items-baseline gap-x-3 text-sm">
-                <span class="tabular w-36 text-xs text-neutral">
+              <li :for={ev <- @email.events} class="flex items-baseline gap-x-3 text-sm">
+                <span class="tabular w-36 shrink-0 text-xs text-neutral">
                   {Format.datetime(ev.occurred_at)}
                 </span>
-                <span class="font-semibold">{Format.event_type(ev.type)}</span>
-                <span :if={ev.recipient} class="text-neutral">{ev.recipient.address}</span>
+                <span class="flex min-w-0 flex-col">
+                  <span class="font-semibold">{Format.event_type(ev.type)}</span>
+                  <span
+                    :if={ev.recipient && length(@email.recipients) > 1}
+                    class="truncate text-xs text-neutral"
+                  >
+                    {ev.recipient.address}
+                  </span>
+                </span>
               </li>
             </ol>
           </.card_section>
