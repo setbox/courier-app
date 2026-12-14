@@ -144,9 +144,17 @@ defmodule CourierWeb.EnvironmentLive.Show do
   defp email_path(environment, provider),
     do: ~p"/apps/#{environment.app}/environments/#{environment}/email?#{[provider: provider]}"
 
-  defp remove_confirm(provider),
-    do:
-      "A configuração e a credencial do #{ChannelConfig.provider_label(provider)} saem deste ambiente, sem volta. O histórico dos e-mails continua. Remover?"
+  defp remove_confirm(config) do
+    label = ChannelConfig.provider_label(config.provider)
+
+    events =
+      if ChannelConfig.receives_events?(config),
+        do:
+          " Eventos que o #{label} mandar depois, como abertura e clique de e-mails já enviados por ele, deixam de entrar.",
+        else: ""
+
+    "A configuração e a credencial do #{label} saem deste ambiente, sem volta. O histórico já gravado continua.#{events} Remover?"
+  end
 
   defp use_confirm(:sandbox),
     do: "O Courier vai guardar os e-mails sem enviar a ninguém, inclusive os da fila. Continuar?"
@@ -176,7 +184,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
           else: "Os e-mails saem pelo provider padrão. Os outros ficam guardados para trocar."}
       </p>
 
-      <.card :if={@tab == :providers} id="providers">
+      <.card :if={@tab == :providers and @configs != []} id="providers">
         <div
           :for={config <- @configs}
           id={"provider-#{config.provider}"}
@@ -216,36 +224,39 @@ defmodule CourierWeb.EnvironmentLive.Show do
               variant="destrutivo"
               phx-click="remove_provider"
               phx-value-provider={config.provider}
-              data-confirm={remove_confirm(config.provider)}
+              data-confirm={remove_confirm(config)}
             >
               Remover
             </.button>
           </div>
         </div>
+      </.card>
 
+      <.card_section
+        :if={@tab == :providers and @available != []}
+        title="Adicionar provider"
+      >
+        <:subtitle>Os ativos em Ajustes &gt; Providers que este ambiente ainda não tem.</:subtitle>
         <.form
-          :if={@available != []}
           for={%{}}
           id="add-provider"
           phx-submit="add_provider"
-          class={[
-            "flex flex-wrap items-end gap-x-2 p-4",
-            @configs != [] && "border-t border-base-300"
-          ]}
+          class="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-3"
         >
-          <div class="min-w-0 flex-[0_1_280px]">
-            <.input
-              type="select"
-              name="provider"
-              value=""
-              label="Adicionar provider"
-              prompt="Escolha um provider"
-              options={Enum.map(@available, &{ChannelConfig.provider_label(&1), &1})}
-            />
-          </div>
-          <div class="mb-2"><.button>Adicionar</.button></div>
+          <.input
+            type="select"
+            name="provider"
+            value=""
+            label="Provider"
+            prompt="Escolha um provider"
+            options={Enum.map(@available, &{ChannelConfig.provider_label(&1), &1})}
+            required
+          />
+          <.acoes class="col-span-full mt-2">
+            <.button variant="primary">Adicionar</.button>
+          </.acoes>
         </.form>
-      </.card>
+      </.card_section>
 
       <.card_section :if={@tab == :settings} title="Token de envio">
         <:subtitle>

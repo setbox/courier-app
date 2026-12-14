@@ -50,9 +50,13 @@ conta do Brevo, não por e-mail. O Brevo limita a 40 webhooks por conta.
 
 ## Trocar de provider
 
-Na tela do ambiente, na aba Providers, clique em "Configurar" no outro provider, salve, e depois em
-"Definir como padrão". A troca vale na hora, também para os e-mails que ainda estão na fila. E-mail que já
+Na tela do ambiente, na aba Providers, escolha o outro provider em "Adicionar provider", salve a credencial,
+e depois clique em "Definir como padrão". Só aparecem ali os providers ativos em Ajustes > Providers que o
+ambiente ainda não tem. A troca vale na hora, também para os e-mails que ainda estão na fila. E-mail que já
 falhou não é reenviado. O remetente precisa estar verificado nos dois providers.
+
+Para tirar o provider antigo do ambiente, use "Remover" (não aparece no padrão). Isso apaga a configuração e a
+credencial; os eventos que ele mandar depois, como abertura e clique de e-mails antigos, deixam de entrar.
 
 ## Sandbox do Courier
 
