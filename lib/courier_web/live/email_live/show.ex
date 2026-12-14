@@ -170,10 +170,14 @@ defmodule CourierWeb.EmailLive.Show do
             >
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate text-sm font-semibold">{r.address}</span>
-                <span class="text-xs text-neutral">
-                  {r.kind} · abertura {Format.datetime(r.opened_at)} · clique {Format.datetime(
-                    r.clicked_at
-                  )}
+                <span class="flex flex-wrap gap-x-1 text-xs text-neutral">
+                  <span>{Format.recipient_kind(r.kind)}</span>
+                  <span :if={r.opened_at}>
+                    · aberto em <span class="tabular">{Format.datetime(r.opened_at)}</span>
+                  </span>
+                  <span :if={r.clicked_at}>
+                    · clicado em <span class="tabular">{Format.datetime(r.clicked_at)}</span>
+                  </span>
                 </span>
                 <span :if={r.detail} class="text-xs text-neutral">{r.detail}</span>
               </span>

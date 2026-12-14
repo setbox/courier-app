@@ -66,6 +66,10 @@ defmodule CourierWeb.Format do
   def email_status(:sent), do: "Enviado"
   def email_status(:failed), do: "Falhou"
 
+  def recipient_kind(:to), do: "Para"
+  def recipient_kind(:cc), do: "Cc"
+  def recipient_kind(:bcc), do: "Cco"
+
   def recipient_status(:pending), do: "Aguardando"
   def recipient_status(:delivered), do: "Entregue"
   def recipient_status(:bounced), do: "Devolvido"
