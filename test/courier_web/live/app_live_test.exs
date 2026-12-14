@@ -80,6 +80,19 @@ defmodule CourierWeb.AppLiveTest do
     refute html =~ "<form"
   end
 
+  test "lists the environments with the default provider and opens their emails", %{conn: conn} do
+    {brevo, _token} = brevo_environment_fixture()
+    app = Apps.get_app!(brevo.app_id)
+    local = environment_fixture(%{app: app, name: "local"})
+
+    {:ok, lv, _html} = live(conn, ~p"/apps/#{app}")
+    assert has_element?(lv, "#environment-#{brevo.id}", "Brevo")
+    assert has_element?(lv, "#environment-#{local.id}", "sem provider")
+
+    lv |> element("#environment-#{brevo.id}") |> render_click()
+    assert_redirect(lv, ~p"/apps/#{app}/environments/#{brevo}/emails")
+  end
+
   test "the side menu lists the apps and each app opens its tabs", %{conn: conn} do
     app = app_fixture()
     other = app_fixture()
@@ -95,10 +108,7 @@ defmodule CourierWeb.AppLiveTest do
 
     for {tab, path} <- [
           environments: ~p"/apps/#{app}",
-          emails: ~p"/apps/#{app}/emails",
-          failures: ~p"/apps/#{app}/falhas",
-          templates: ~p"/apps/#{app}/templates",
-          providers: ~p"/apps/#{app}/providers"
+          templates: ~p"/apps/#{app}/templates"
         ] do
       {:ok, lv, _html} = live(conn, path)
       assert has_element?(lv, "#app-tab-#{tab}[href='#{path}'][aria-current='page']")

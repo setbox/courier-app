@@ -93,9 +93,11 @@ de `dist/fonts/` em `priv/static/fonts/`; não edite as cópias, copie de novo q
 - **Moldura** (`Layouts.app`, atributo `active`): trilho grafite de áreas (Aplicações e Ajustes) com o
   cubo no topo, que abre o Painel (`/`, sem menu lateral); menu lateral da área (`<.nav_lateral>`) e
   barra com a trilha "área / tela", o seletor de tema e a conta. Em Aplicações o menu lista as
-  aplicações (`@nav_apps`, do `CourierWeb.AppNav`), e cada uma abre as abas Ambientes, E-mails, Falhas,
-  Templates e Providers (`<.app_header>`), sempre em `/apps/:app_id/...`. Tela nova entra numa área ou
-  aba existente.
+  aplicações (`@nav_apps`, do `CourierWeb.AppNav`), e cada uma abre as abas Ambientes e Templates
+  (`<.app_header>`). O ambiente abre as abas E-mails, Falhas, Providers, Destinatários e Configurações
+  (`<.environment_header>`), em `/apps/:app_id/environments/:id/...`. O que pertence ao ambiente no
+  banco fica no ambiente; o que é da aplicação, na aplicação. Tela nova entra numa área ou aba
+  existente.
 - **Dois vermelhos:** `primary` (#AF0914) é a ação, um botão primário por tela; `accent` (#FB0D1C) é a
   marca: item ativo (`bg-accent/12`), foco, cubo e primeira série de gráfico.
 - **Ações:** em lista e consulta, no topo, à direita do título, no slot `:novo` do `<.header>`:

@@ -155,9 +155,6 @@ defmodule CourierWeb.DashboardLive do
   defp full_label(date, :day), do: Calendar.strftime(date, "%d/%m/%Y")
   defp full_label(date, :month), do: "#{label(date, :month)}/#{date.year}"
 
-  defp emails_path(date, bucket, %{"app_id" => app_id} = params),
-    do: ~p"/apps/#{app_id}/emails?#{emails_query(date, bucket, params)}"
-
   defp emails_path(date, bucket, params),
     do: ~p"/emails?#{emails_query(date, bucket, params)}"
 
@@ -165,7 +162,7 @@ defmodule CourierWeb.DashboardLive do
     last = if bucket == :month, do: Date.end_of_month(date), else: date
 
     params
-    |> Map.take(["environment_id"])
+    |> Map.take(["app_id", "environment_id"])
     |> Map.merge(%{
       "from_date" => "#{date}T00:00",
       "to_date" => "#{last}T23:59",

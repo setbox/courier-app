@@ -25,6 +25,14 @@ defmodule CourierWeb.EmailLive.Show do
   defp tab("visualizacao"), do: :preview
   defp tab(_), do: :data
 
+  defp back_path(%{deleted_at: nil, app: app} = environment),
+    do: ~p"/apps/#{app}/environments/#{environment}/emails"
+
+  defp back_path(environment), do: ~p"/apps/#{environment.app}"
+
+  defp back_label(%{deleted_at: nil, name: name}), do: "E-mails de #{name}"
+  defp back_label(environment), do: environment.app.name
+
   defp load_body(email) do
     case Emails.fetch_body(email) do
       {:ok, body} -> body
@@ -58,7 +66,9 @@ defmodule CourierWeb.EmailLive.Show do
       apps={@nav_apps}
       app={@email.environment.app}
     >
-      <.back_link navigate={~p"/apps/#{@email.environment.app}/emails"}>E-mails</.back_link>
+      <.back_link navigate={back_path(@email.environment)}>
+        {back_label(@email.environment)}
+      </.back_link>
 
       <.header>
         {@email.subject}
@@ -97,7 +107,7 @@ defmodule CourierWeb.EmailLive.Show do
         </:item>
       </.abas>
 
-      <div :if={@tab == :data} class="grid items-start gap-4 lg:grid-cols-3">
+      <div :if={@tab == :data} class="grid items-start gap-4 lg:grid-cols-2">
         <.card_section title="Envio" class="min-w-0 lg:col-span-2">
           <dl class="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[150px_minmax(0,1fr)]">
             <dt class="font-semibold text-neutral">Id</dt>
@@ -161,51 +171,49 @@ defmodule CourierWeb.EmailLive.Show do
           </dl>
         </.card_section>
 
-        <div class="flex min-w-0 flex-col gap-4">
-          <.card id="recipients">
-            <h2 class="px-4 pt-4 pb-2 text-base font-semibold">Destinatários</h2>
-            <div
-              :for={r <- @email.recipients}
-              class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 px-4 py-2.5"
-            >
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate text-sm font-semibold">{r.address}</span>
-                <span class="flex flex-wrap gap-x-1 text-xs text-neutral">
-                  <span>{Format.recipient_kind(r.kind)}</span>
-                  <span :if={r.opened_at}>
-                    · aberto em <span class="tabular">{Format.datetime(r.opened_at)}</span>
-                  </span>
-                  <span :if={r.clicked_at}>
-                    · clicado em <span class="tabular">{Format.datetime(r.clicked_at)}</span>
-                  </span>
+        <.card id="recipients" class="min-w-0">
+          <h2 class="px-4 pt-4 pb-2 text-base font-semibold">Destinatários</h2>
+          <div
+            :for={r <- @email.recipients}
+            class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 px-4 py-2.5"
+          >
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="truncate text-sm font-semibold">{r.address}</span>
+              <span class="flex flex-wrap gap-x-1 text-xs text-neutral">
+                <span>{Format.recipient_kind(r.kind)}</span>
+                <span :if={r.opened_at}>
+                  · aberto em <span class="tabular">{Format.datetime(r.opened_at)}</span>
                 </span>
-                <span :if={r.detail} class="text-xs text-neutral">{r.detail}</span>
+                <span :if={r.clicked_at}>
+                  · clicado em <span class="tabular">{Format.datetime(r.clicked_at)}</span>
+                </span>
               </span>
-              <.pilula estado={Format.estado(r.status)}>{Format.recipient_status(r.status)}</.pilula>
-            </div>
-          </.card>
+              <span :if={r.detail} class="text-xs text-neutral">{r.detail}</span>
+            </span>
+            <.pilula estado={Format.estado(r.status)}>{Format.recipient_status(r.status)}</.pilula>
+          </div>
+        </.card>
 
-          <.card_section title="Eventos">
-            <ol id="events" class="space-y-2">
-              <li :for={ev <- @email.events} class="flex items-baseline gap-x-3 text-sm">
-                <span class="tabular w-36 shrink-0 text-xs text-neutral">
-                  {Format.datetime(ev.occurred_at)}
+        <.card_section title="Eventos" class="min-w-0">
+          <ol id="events" class="space-y-2">
+            <li :for={ev <- @email.events} class="flex items-baseline gap-x-3 text-sm">
+              <span class="tabular w-36 shrink-0 text-xs text-neutral">
+                {Format.datetime(ev.occurred_at)}
+              </span>
+              <span class="flex min-w-0 flex-col">
+                <span class="font-semibold">{Format.event_type(ev.type)}</span>
+                <span
+                  :if={ev.recipient && length(@email.recipients) > 1}
+                  class="truncate text-xs text-neutral"
+                >
+                  {ev.recipient.address}
                 </span>
-                <span class="flex min-w-0 flex-col">
-                  <span class="font-semibold">{Format.event_type(ev.type)}</span>
-                  <span
-                    :if={ev.recipient && length(@email.recipients) > 1}
-                    class="truncate text-xs text-neutral"
-                  >
-                    {ev.recipient.address}
-                  </span>
-                </span>
-              </li>
-            </ol>
-          </.card_section>
-        </div>
+              </span>
+            </li>
+          </ol>
+        </.card_section>
 
-        <.card_section title="Webhooks para a aplicação" class="min-w-0 lg:col-span-3">
+        <.card_section title="Webhooks para a aplicação" class="min-w-0 lg:col-span-2">
           <p :if={@deliveries == []} class="text-sm text-neutral">Nenhum webhook enviado.</p>
           <div :if={@deliveries != []} class="overflow-x-auto">
             <.table id="deliveries" rows={@deliveries}>

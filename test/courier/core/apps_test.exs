@@ -95,14 +95,14 @@ defmodule Courier.Core.AppsTest do
       assert {:error, :not_found} = Apps.delete_environment(removed)
     end
 
-    test "leaves the provider count" do
+    test "leaves the active providers" do
       {environment, _token} = brevo_environment_fixture()
       email_fixture(environment)
       app = Apps.get_app!(environment.app_id)
-      before = Apps.count_environments_by_provider(app)[:brevo]
+      assert Apps.active_providers(app)[environment.id] == :brevo
 
       assert {:ok, :soft_deleted} = Apps.delete_environment(environment)
-      assert Map.get(Apps.count_environments_by_provider(app), :brevo, 0) == before - 1
+      refute Map.has_key?(Apps.active_providers(app), environment.id)
     end
   end
 
@@ -354,14 +354,13 @@ defmodule Courier.Core.AppsTest do
       assert Apps.email_config(environment).provider == :postmark
     end
 
-    test "counts and lists the environments by provider" do
+    test "maps the active provider of each environment and lists them by provider" do
       {postmark, _token} = configured_environment_fixture()
       app = Apps.get_app!(postmark.app_id)
       {brevo, _token} = brevo_environment_fixture(app: app, name: "stage")
       {other, _token} = brevo_environment_fixture()
 
-      assert Apps.count_environments_by_provider(app) == %{postmark: 1, brevo: 1}
-      assert Enum.map(Apps.list_environments_using(:brevo, app), & &1.id) == [brevo.id]
+      assert Apps.active_providers(app) == %{postmark.id => :postmark, brevo.id => :brevo}
       assert other.id in Enum.map(Apps.list_environments_using(:brevo), & &1.id)
 
       ids = Enum.map(Apps.list_environments_using(:brevo), & &1.id)

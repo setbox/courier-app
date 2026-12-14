@@ -52,11 +52,19 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   `/apps/:app_id/...`; as rotas antigas (`/falhas`, `/templates`, `/providers`) deixaram de
   existir. O clique no dia do gráfico do Painel abre os e-mails daquele dia: na aba E-mails da
   aplicação, se houver uma escolhida no filtro, ou na lista global. O MCP continua consultando todas.
+- **Aplicação e ambiente separados** (2026-12-14): a aplicação tem só as abas Ambientes e Templates,
+  que são dela. O resto pertence ao ambiente e fica nele, em abas: E-mails, Falhas, Providers,
+  Destinatários e Configurações (token, webhook e excluir), nessa ordem. E-mails e Falhas mostram só
+  o ambiente aberto, sem filtro de ambiente (`/apps/:app_id/environments/:id/emails` e `/falhas`). A
+  lista de ambientes mostra o provider padrão de cada um e abre os e-mails dele. Saem as rotas
+  `/apps/:app_id/emails`, `/apps/:app_id/falhas` e a aba Providers da aplicação. O clique no dia do
+  gráfico do Painel abre sempre a lista global, com a aplicação e o ambiente do filtro.
 - **Lista global de e-mails pelo gráfico** (2026-12-12): `/emails` mostra os e-mails de todas as
   aplicações, com filtro de aplicação e ambiente. Não tem item no menu: a entrada é o clique no dia do
   gráfico do Painel sem aplicação no filtro. O detalhe do e-mail continua dentro da aplicação.
-- **Aba Providers é só visão** (2026-11-19): lista os providers e os ambientes que usam cada um.
-  A credencial continua por ambiente; não há conta de provider compartilhada.
+- **Aba Providers é só visão** (2026-11-19, removida em 2026-12-14): listava os providers e os
+  ambientes que usam cada um; o provider padrão passou para a lista de ambientes. A credencial
+  continua por ambiente; não há conta de provider compartilhada.
 - **Credencial do provider cifrada com Cloak** (`Courier.Vault`, chave em `CLOAK_KEY`). A tela mostra
   só os últimos caracteres.
 - **Remetente padrão na configuração**, com `from` opcional no pedido. Se o provider recusar
@@ -147,7 +155,7 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   ambientes que usam o Sandbox. O MCP `get_dashboard` segue a mesma regra. Os e-mails do Sandbox
   continuam em E-mails. Filtro em duas etapas (aplicação, depois ambiente) e categorias em caixas
   de marcar; as duas marcadas, ou nenhuma, valem como todas.
-- **Falhas** é uma aba da aplicação (`/apps/:app_id/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou
+- **Falhas** é uma aba do ambiente (`/apps/:app_id/environments/:id/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou
   que marcaram spam, dentro da retenção de 90 dias.
 
 ## Consulta e retenção

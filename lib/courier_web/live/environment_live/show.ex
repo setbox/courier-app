@@ -1,6 +1,8 @@
 defmodule CourierWeb.EnvironmentLive.Show do
   use CourierWeb, :live_view
 
+  import CourierWeb.AppComponents
+
   alias Courier.Core.Apps
   alias Courier.Core.Apps.ChannelConfig
   alias Courier.Core.Unsubscribes
@@ -124,48 +126,7 @@ defmodule CourierWeb.EnvironmentLive.Show do
       apps={@nav_apps}
       app={@environment.app}
     >
-      <.back_link navigate={~p"/apps/#{@environment.app}"}>{@environment.app.name}</.back_link>
-
-      <.header>
-        {@environment.name}
-        <:subtitle>
-          Ambiente <code>{@environment.slug}</code> de {@environment.app.name}
-        </:subtitle>
-        <:novo>
-          <.button navigate={
-            ~p"/apps/#{@environment.app}/emails?#{[environment_id: @environment.id]}"
-          }>
-            Ver e-mails
-          </.button>
-          <.button navigate={~p"/apps/#{@environment.app}/environments/#{@environment}/edit"}>
-            Editar
-          </.button>
-        </:novo>
-      </.header>
-
-      <.abas label="Seções do ambiente">
-        <:item
-          id="tab-providers"
-          patch={~p"/apps/#{@environment.app}/environments/#{@environment}"}
-          active={@tab == :providers}
-        >
-          Providers
-        </:item>
-        <:item
-          id="tab-settings"
-          patch={~p"/apps/#{@environment.app}/environments/#{@environment}?aba=configuracoes"}
-          active={@tab == :settings}
-        >
-          Configurações
-        </:item>
-        <:item
-          id="tab-recipients"
-          patch={~p"/apps/#{@environment.app}/environments/#{@environment}?aba=destinatarios"}
-          active={@tab == :recipients}
-        >
-          Destinatários
-        </:item>
-      </.abas>
+      <.environment_header environment={@environment} aba={@tab} />
 
       <p :if={@tab == :providers} class="text-sm text-neutral">
         {if @configs == [],

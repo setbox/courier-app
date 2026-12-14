@@ -87,15 +87,13 @@ defmodule CourierWeb.Router do
       live "/apps/:app_id/environments/:id/email", EnvironmentLive.EmailConfig
       live "/apps/:app_id/environments/:id/recipients", EnvironmentLive.Recipients
       live "/apps/:app_id/environments/:id/webhook", EnvironmentLive.Webhook
-      live "/apps/:app_id/emails", EmailLive.Index
+      live "/apps/:app_id/environments/:environment_id/emails", EmailLive.Index
+      live "/apps/:app_id/environments/:environment_id/falhas", FailureLive
       live "/apps/:app_id/emails/:id", EmailLive.Show
-      live "/apps/:app_id/falhas", FailureLive
       live "/apps/:app_id/templates", TemplateLive.Index
       live "/apps/:app_id/templates/new", TemplateLive.Form, :new
       live "/apps/:app_id/templates/:id", TemplateLive.Show
       live "/apps/:app_id/templates/:id/edit", TemplateLive.Form, :edit
-      live "/apps/:app_id/providers", ProviderLive.Index
-      live "/apps/:app_id/providers/:provider", ProviderLive.Show
       live "/mcp-acesso", McpLive
       live "/auditoria", AuditLive
     end

@@ -32,13 +32,12 @@ defmodule Courier.Core.Apps do
     )
   end
 
-  def count_environments_by_provider(%App{id: app_id}) do
+  def active_providers(%App{id: app_id}) do
     Repo.all(
       from c in ChannelConfig,
         join: e in assoc(c, :environment),
         where: c.channel == :email and c.active and is_nil(e.deleted_at) and e.app_id == ^app_id,
-        group_by: c.provider,
-        select: {c.provider, count(c.id)}
+        select: {e.id, c.provider}
     )
     |> Map.new()
   end
@@ -57,13 +56,6 @@ defmodule Courier.Core.Apps do
 
   def list_environments_using(provider),
     do: Environment |> environments_using(provider) |> Repo.all()
-
-  def list_environments_using(provider, %App{id: app_id}) do
-    Environment
-    |> where(app_id: ^app_id)
-    |> environments_using(provider)
-    |> Repo.all()
-  end
 
   defp environments_using(query, provider) do
     from e in query,

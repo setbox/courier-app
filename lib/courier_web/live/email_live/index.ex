@@ -6,22 +6,22 @@ defmodule CourierWeb.EmailLive.Index do
   alias Courier.Core.{Apps, Emails}
   alias CourierWeb.Format
 
-  @filters ~w(environment_id status to from_date to_date hide_local)
+  @filters ~w(status to from_date to_date)
 
   @impl true
-  def mount(%{"app_id" => app_id}, _session, socket) do
-    app = Apps.get_app!(app_id)
+  def mount(%{"app_id" => app_id, "environment_id" => environment_id}, _session, socket) do
+    environment = Apps.get_environment!(app_id, environment_id)
 
     {:ok,
      socket
-     |> assign(:page_title, "E-mails · #{app.name}")
-     |> assign(:app, app)}
+     |> assign(:page_title, "E-mails · #{environment.app.name} · #{environment.name}")
+     |> assign(:environment, environment)}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
     filters = Map.take(params, @filters)
-    {emails, next_cursor} = Emails.list_emails(to_keyword(socket.assigns.app, filters))
+    {emails, next_cursor} = Emails.list_emails(to_keyword(socket.assigns.environment, filters))
 
     {:noreply,
      socket
@@ -34,12 +34,17 @@ defmodule CourierWeb.EmailLive.Index do
   @impl true
   def handle_event("filter", %{"filters" => filters}, socket) do
     query = filters |> Map.take(@filters) |> Enum.reject(fn {_k, v} -> v in ["", "false"] end)
-    {:noreply, push_patch(socket, to: ~p"/apps/#{socket.assigns.app}/emails?#{query}")}
+    environment = socket.assigns.environment
+
+    {:noreply,
+     push_patch(socket,
+       to: ~p"/apps/#{environment.app}/environments/#{environment}/emails?#{query}"
+     )}
   end
 
   def handle_event("more", _params, socket) do
     {emails, next_cursor} =
-      Emails.list_emails(to_keyword(socket.assigns.app, socket.assigns.filters),
+      Emails.list_emails(to_keyword(socket.assigns.environment, socket.assigns.filters),
         cursor: socket.assigns.next_cursor
       )
 
@@ -49,19 +54,15 @@ defmodule CourierWeb.EmailLive.Index do
      |> assign(:next_cursor, next_cursor)}
   end
 
-  defp to_keyword(app, filters) do
+  defp to_keyword(environment, filters) do
     filters
     |> Enum.map(fn
       {"from_date", value} -> {:from_date, Format.parse_local(value)}
       {"to_date", value} -> {:to_date, Format.parse_local(value, :end)}
-      {"hide_local", value} -> {:hide_local, value == "true"}
       {key, value} -> {String.to_existing_atom(key), value}
     end)
-    |> Enum.concat(app_id: app.id)
+    |> Enum.concat(environment_id: environment.id)
   end
-
-  defp environment_options(app),
-    do: [{"Todos os ambientes", ""} | Enum.map(app.environments, &{&1.name, &1.id})]
 
   defp status_options do
     [
@@ -82,9 +83,9 @@ defmodule CourierWeb.EmailLive.Index do
       current_scope={@current_scope}
       active={:apps}
       apps={@nav_apps}
-      app={@app}
+      app={@environment.app}
     >
-      <.app_header app={@app} aba={:emails} />
+      <.environment_header environment={@environment} aba={:emails} />
 
       <.card class="p-4">
         <.form
@@ -92,14 +93,8 @@ defmodule CourierWeb.EmailLive.Index do
           id="filter_form"
           phx-change="filter"
           phx-submit="filter"
-          class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3"
+          class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <.input
-            field={@filter_form[:environment_id]}
-            type="select"
-            label="Ambiente"
-            options={environment_options(@app)}
-          />
           <.input
             field={@filter_form[:status]}
             type="select"
@@ -119,29 +114,24 @@ defmodule CourierWeb.EmailLive.Index do
             label="Até"
             phx-debounce="blur"
           />
-          <.input
-            field={@filter_form[:hide_local]}
-            type="checkbox"
-            label="Esconder o ambiente local"
-          />
         </.form>
       </.card>
 
       <.empty_state :if={@emails == []} icon="ti-mail" title="Nenhum e-mail encontrado.">
-        Mude os filtros ou envie pela API, com o token de um ambiente.
+        Mude os filtros ou envie pela API, com o token deste ambiente.
       </.empty_state>
 
       <.card :if={@emails != []} id="emails">
         <.link
           :for={email <- @emails}
           id={"email-#{email.id}"}
-          navigate={~p"/apps/#{@app}/emails/#{email}"}
+          navigate={~p"/apps/#{@environment.app}/emails/#{email}"}
           class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-base-300 px-4 py-2.5 first:border-t-0 hover:bg-base-200"
         >
           <div class="min-w-0 flex-[1_1_360px] space-y-0.5">
             <span class="block truncate font-bold">{email.subject}</span>
             <p class="truncate text-xs text-neutral">
-              {recipients(email)} · {email.environment.name}
+              {recipients(email)}
             </p>
           </div>
           <span class="tabular text-sm text-neutral">{Format.datetime(email.inserted_at)}</span>

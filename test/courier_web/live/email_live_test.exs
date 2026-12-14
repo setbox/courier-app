@@ -13,41 +13,39 @@ defmodule CourierWeb.EmailLiveTest do
     %{environment: environment, email: email_fixture(environment)}
   end
 
+  defp emails_path(environment, query \\ []),
+    do: ~p"/apps/#{environment.app_id}/environments/#{environment.id}/emails?#{query}"
+
   test "lists and filters emails", %{conn: conn, environment: environment, email: email} do
-    {:ok, lv, html} = live(conn, ~p"/apps/#{environment.app_id}/emails")
+    {:ok, lv, html} = live(conn, emails_path(environment))
     assert html =~ email.subject
 
     html = lv |> form("#filter_form", filters: %{status: "sent"}) |> render_change()
     assert html =~ "Nenhum e-mail encontrado"
-
-    {:ok, _lv, html} =
-      live(conn, ~p"/apps/#{environment.app_id}/emails?#{[environment_id: environment.id]}")
-
-    assert html =~ email.subject
+    assert_patch(lv, emails_path(environment, status: "sent"))
   end
 
-  test "shows only the emails of the app and filters by its environments", %{
+  test "shows only the emails of the environment", %{
     conn: conn,
     environment: environment,
     email: email
   } do
+    app = Apps.get_app!(environment.app_id)
+    {stage, _token} = configured_environment_fixture(%{app: app, name: "stage"})
+    stage_email = email_fixture(stage)
     {other, _token} = configured_environment_fixture()
     other_email = email_fixture(other)
 
-    {:ok, lv, _html} = live(conn, ~p"/apps/#{environment.app_id}/emails")
-    assert has_element?(lv, "#app-tab-emails[aria-current='page']")
+    {:ok, lv, _html} = live(conn, emails_path(environment))
+    assert has_element?(lv, "#tab-emails[aria-current='page']")
     assert has_element?(lv, "#email-#{email.id}")
-    refute has_element?(lv, "#email-#{other_email.id}")
-    refute has_element?(lv, "#filter_form option[value='#{other.id}']")
+    refute has_element?(lv, "#email-#{stage_email.id}")
+    refute has_element?(lv, "#filter_form select[name='filters[environment_id]']")
 
-    lv |> form("#filter_form", filters: %{environment_id: environment.id}) |> render_change()
-    assert_patch(lv, ~p"/apps/#{environment.app_id}/emails?#{[environment_id: environment.id]}")
-    assert has_element?(lv, "#email-#{email.id}")
+    lv |> element("#email-#{email.id}") |> render_click()
+    assert_redirect(lv, ~p"/apps/#{environment.app_id}/emails/#{email}")
 
-    {:ok, lv, _html} =
-      live(conn, ~p"/apps/#{environment.app_id}/emails?#{[environment_id: other.id]}")
-
-    refute has_element?(lv, "#email-#{other_email.id}")
+    assert_raise Ecto.NoResultsError, fn -> live(conn, emails_path(%{other | app_id: app.id})) end
 
     assert_raise Ecto.NoResultsError, fn ->
       live(conn, ~p"/apps/#{environment.app_id}/emails/#{other_email}")
@@ -97,8 +95,7 @@ defmodule CourierWeb.EmailLiveTest do
     |> Courier.Repo.update!()
 
     visible? = fn from, to ->
-      {:ok, lv, _html} =
-        live(conn, ~p"/apps/#{environment.app_id}/emails?#{[from_date: from, to_date: to]}")
+      {:ok, lv, _html} = live(conn, emails_path(environment, from_date: from, to_date: to))
 
       has_element?(lv, "#email-#{email.id}")
     end
@@ -108,24 +105,10 @@ defmodule CourierWeb.EmailLiveTest do
     refute visible?.("2026-11-21T00:00", "2026-11-21T23:59")
     refute visible?.("2026-11-20T23:31", "2026-11-20T23:59")
 
-    {:ok, lv, _html} = live(conn, ~p"/apps/#{environment.app_id}/emails")
+    {:ok, lv, _html} = live(conn, emails_path(environment))
     lv |> form("#filter_form", filters: %{from_date: "2026-11-21T00:00"}) |> render_change()
-    assert_patch(lv, ~p"/apps/#{environment.app_id}/emails?#{[from_date: "2026-11-21T00:00"]}")
+    assert_patch(lv, emails_path(environment, from_date: "2026-11-21T00:00"))
     refute has_element?(lv, "#email-#{email.id}")
-  end
-
-  test "hides the local environment", %{conn: conn, environment: environment, email: email} do
-    app = Apps.get_app!(environment.app_id)
-    {local, _token} = configured_environment_fixture(%{app: app, name: "local"})
-    local_email = email_fixture(local)
-
-    {:ok, lv, _html} = live(conn, ~p"/apps/#{environment.app_id}/emails?#{[hide_local: "true"]}")
-    assert has_element?(lv, "#email-#{email.id}")
-    refute has_element?(lv, "#email-#{local_email.id}")
-
-    lv |> form("#filter_form", filters: %{hide_local: "false"}) |> render_change()
-    assert_patch(lv, ~p"/apps/#{environment.app_id}/emails")
-    assert has_element?(lv, "#email-#{local_email.id}")
   end
 
   test "shows the detail, the body and redelivers a webhook", %{
