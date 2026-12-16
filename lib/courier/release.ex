@@ -9,6 +9,7 @@ defmodule Courier.Release do
     end
   end
 
+  # sobelow_skip ["RCE.CodeModule"]
   def seed do
     load_app()
 

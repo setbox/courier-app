@@ -5,8 +5,8 @@ defmodule Courier.MCP.ToolsTest do
   import Courier.MessagingFixtures
   import Courier.MCPHelpers
 
-  alias Courier.Core.{Emails, Unsubscribes}
   alias Courier.Core.Audit.AuditLog
+  alias Courier.Core.{Emails, Unsubscribes}
   alias Courier.MCP.Tools
 
   import Ecto.Query

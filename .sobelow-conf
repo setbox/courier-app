@@ -1,0 +1,5 @@
+[
+  exit: "low",
+  skip: true,
+  ignore: ["Config.HTTPS", "Config.CSP"]
+]

@@ -1,10 +1,10 @@
 defmodule CourierWeb.UserAuthTest do
   use CourierWeb.ConnCase, async: true
 
-  alias Phoenix.LiveView
   alias Courier.Core.Accounts
   alias Courier.Core.Accounts.Scope
   alias CourierWeb.UserAuth
+  alias Phoenix.LiveView
 
   import Courier.Core.AccountsFixtures
 

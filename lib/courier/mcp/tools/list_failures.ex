@@ -5,8 +5,8 @@ defmodule Courier.MCP.Tools.ListFailures do
 
   use Anubis.Server.Component, type: :tool, annotations: %{"readOnlyHint" => true}
 
-  alias Courier.Core.{Emails, Stats}
   alias Courier.Core.Apps.ChannelConfig
+  alias Courier.Core.{Emails, Stats}
   alias Courier.MCP
   alias Courier.MCP.Data
 

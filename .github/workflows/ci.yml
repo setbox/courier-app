@@ -53,10 +53,20 @@ jobs:
           key: ${{ runner.os }}-mix-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: ${{ runner.os }}-mix-${{ hashFiles('.tool-versions') }}-
 
+      - name: Cache PLT do Dialyzer
+        uses: actions/cache@v6
+        with:
+          path: priv/plts
+          key: ${{ runner.os }}-plt-${{ hashFiles('.tool-versions') }}-${{ hashFiles('**/mix.lock') }}
+          restore-keys: ${{ runner.os }}-plt-${{ hashFiles('.tool-versions') }}-
+
       - run: mix deps.get
       - run: mix deps.unlock --check-unused
       - run: mix compile --warnings-as-errors
       - run: mix format --check-formatted
+      - run: mix credo --strict
+      - run: mix sobelow --exit --skip
+      - run: mix dialyzer --format github
       - run: mix test
 
   build-push:

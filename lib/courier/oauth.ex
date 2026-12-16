@@ -185,7 +185,6 @@ defmodule Courier.OAuth do
     else
       {:grant, _} -> {:error, "unsupported_grant_type"}
       {:error, error} when is_binary(error) -> {:error, error}
-      {:error, _} -> {:error, "invalid_grant"}
     end
   end
 
