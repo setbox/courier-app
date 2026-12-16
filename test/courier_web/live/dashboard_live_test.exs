@@ -160,6 +160,40 @@ defmodule CourierWeb.DashboardLiveTest do
     )
   end
 
+  test "opens only the delivery problems of the day from the problems chart", %{
+    conn: conn,
+    environment: environment
+  } do
+    today = Courier.Core.Stats.today()
+    email = environment |> email_fixture() |> Courier.Repo.preload(:recipients)
+    {:ok, email} = Emails.mark_sent(email, "pm-lost", :postmark)
+
+    email
+    |> Ecto.Changeset.change(inserted_at: DateTime.add(email.inserted_at, -3, :day))
+    |> Courier.Repo.update!()
+
+    {:ok, _} =
+      Emails.apply_postmark_event(environment, %{
+        "RecordType" => "Bounce",
+        "Type" => "HardBounce",
+        "MessageID" => "pm-lost",
+        "Email" => "ana@exemplo.com.br"
+      })
+
+    {:ok, lv, _html} = live(conn, ~p"/?#{[category: ["transactional"]]}")
+
+    {:ok, lv, _html} =
+      lv
+      |> element("#chart-problems a", Calendar.strftime(today, "%d/%m/%Y"))
+      |> render_click()
+      |> follow_redirect(conn)
+
+    assert has_element?(lv, "#filter_form option[value='problem'][selected]")
+    assert has_element?(lv, "#filter_form option[value='transactional'][selected]")
+    assert has_element?(lv, "#email-#{email.id}", "Não encontrado")
+    assert lv |> element("#emails") |> render() |> String.split(~s(id="email-)) |> length() == 2
+  end
+
   test "counts the sandbox in the app dashboard", %{conn: conn, environment: environment} do
     app = Courier.Core.Apps.get_app!(environment.app_id)
     {sandbox, _token} = sandbox_environment_fixture(%{app: app, name: "local"})

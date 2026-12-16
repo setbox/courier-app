@@ -80,7 +80,7 @@ defmodule Courier.Core.Stats do
         do: today |> aggregate(today) |> keep(filters),
         else: []
 
-    rows = Enum.map(stored, &Map.from_struct/1) ++ live
+    rows = Enum.map(Enum.map(stored, &Map.from_struct/1) ++ live, &deliver_sandbox/1)
     buckets = buckets(from, to, bucket)
 
     %{
@@ -92,6 +92,9 @@ defmodule Courier.Core.Stats do
       by_provider: by_provider(rows, buckets, bucket)
     }
   end
+
+  defp deliver_sandbox(%{provider: :sandbox, sent: sent} = row), do: %{row | delivered: sent}
+  defp deliver_sandbox(row), do: row
 
   def since(period) do
     {from, _to, _bucket} = range(period)

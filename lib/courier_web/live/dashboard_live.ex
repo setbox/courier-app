@@ -76,6 +76,8 @@ defmodule CourierWeb.DashboardLive do
       |> Map.take(["app_id", "environment_id", "category"])
       |> Map.reject(fn {_key, value} -> value in [nil, "", []] end)
 
+    list_params = list_params(params, categories)
+
     {:noreply,
      socket
      |> assign(:period, code)
@@ -87,7 +89,8 @@ defmodule CourierWeb.DashboardLive do
      |> assign(:categories, categories)
      |> assign(:series, series)
      |> assign(:labels, Enum.map(series.buckets, &label(&1, series.bucket)))
-     |> assign(:links, Enum.map(series.buckets, &link_to_emails(&1, series.bucket, params)))}
+     |> assign(:links, links(series, list_params))
+     |> assign(:problem_links, links(series, Map.put(list_params, "status", "problem")))}
   end
 
   defp app_environment_ids(socket, app_id) do
@@ -155,6 +158,12 @@ defmodule CourierWeb.DashboardLive do
   defp label(date, :day), do: Calendar.strftime(date, "%d/%m")
   defp label(date, :month), do: Enum.at(@months, date.month - 1)
 
+  defp list_params(params, [category]), do: Map.put(params, "category", category)
+  defp list_params(params, _categories), do: Map.delete(params, "category")
+
+  defp links(series, params),
+    do: Enum.map(series.buckets, &link_to_emails(&1, series.bucket, params))
+
   defp link_to_emails(date, bucket, params),
     do: %{title: full_label(date, bucket), to: emails_path(date, bucket, params)}
 
@@ -167,9 +176,7 @@ defmodule CourierWeb.DashboardLive do
   defp emails_query(date, bucket, params) do
     last = if bucket == :month, do: Date.end_of_month(date), else: date
 
-    params
-    |> Map.take(["app_id", "environment_id"])
-    |> Map.merge(%{
+    Map.merge(params, %{
       "from_date" => "#{date}T00:00",
       "to_date" => "#{last}T23:59"
     })
@@ -351,7 +358,7 @@ defmodule CourierWeb.DashboardLive do
             id="chart-problems"
             label="Gráfico de linha: com erro, não encontrado, devolvidos e spam no período"
             labels={@labels}
-            links={@links}
+            links={@problem_links}
             series={@problems}
             hidden={@hidden}
             height={220}

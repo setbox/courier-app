@@ -16,6 +16,7 @@ defmodule Courier.Core.Emails do
   @retention_days 90
   @page_size 50
   @max_page_size 100
+  @failure_types [:failed, :not_found, :bounced, :spam]
 
   def retention_days, do: @retention_days
 
@@ -299,6 +300,15 @@ defmodule Courier.Core.Emails do
           status -> where(query, [e], e.status == ^status)
         end
 
+      {:delivered, true}, query ->
+        where(query, ^delivered_condition())
+
+      {:awaiting, true}, query ->
+        where(query, ^awaiting_condition())
+
+      {:problem, problem}, query ->
+        where(query, ^problem_condition(problem))
+
       {:to, address}, query ->
         recipients =
           from r in Recipient, where: r.address == ^String.trim(address), select: r.email_id
@@ -331,6 +341,50 @@ defmodule Courier.Core.Emails do
       _other, query ->
         query
     end)
+  end
+
+  defp delivered_condition do
+    undelivered = from r in Recipient, where: r.status != :delivered, select: r.email_id
+
+    dynamic(
+      [e],
+      e.status == :sent and (e.provider == :sandbox or e.id not in subquery(undelivered))
+    )
+  end
+
+  defp awaiting_condition do
+    pending = from r in Recipient, where: r.status == :pending, select: r.email_id
+
+    problems =
+      from r in Recipient, where: r.status in [:bounced, :spam_complaint], select: r.email_id
+
+    dynamic(
+      [e],
+      e.status == :sent and (is_nil(e.provider) or e.provider != :sandbox) and
+        e.id in subquery(pending) and e.id not in subquery(problems)
+    )
+  end
+
+  defp problem_condition(%{types: types, from: from, to: to}) do
+    recipients =
+      from(r in Recipient,
+        where: r.status in [:bounced, :spam_complaint],
+        where: ^kinds_condition(List.delete(types, :failed)),
+        where: ^period_condition(:status_at, from, to),
+        select: r.email_id
+      )
+
+    if :failed in types do
+      failed = period_condition(:failed_at, from, to)
+      dynamic([e], (e.status == :failed and ^failed) or e.id in subquery(recipients))
+    else
+      dynamic([e], e.id in subquery(recipients))
+    end
+  end
+
+  defp period_condition(column, from, to) do
+    since = if from, do: dynamic([x], field(x, ^column) >= ^from), else: true
+    if to, do: dynamic([x], ^since and field(x, ^column) <= ^to), else: dynamic(^since)
   end
 
   defp cast_status(status) when is_atom(status), do: if(status in Email.statuses(), do: status)
@@ -398,6 +452,22 @@ defmodule Courier.Core.Emails do
 
   def sandbox?(%Email{provider_message_id: "sandbox-" <> _}), do: true
   def sandbox?(%Email{}), do: false
+
+  def situation(%Email{status: :sent} = email) do
+    problems =
+      for r <- email.recipients,
+          r.status in [:bounced, :spam_complaint],
+          do: failure_type(r.status, r.bounce_kind)
+
+    cond do
+      problem = Enum.find(@failure_types, &(&1 in problems)) -> problem
+      email.provider == :sandbox or sandbox?(email) -> :delivered
+      Enum.all?(email.recipients, &(&1.status == :delivered)) -> :delivered
+      true -> :sent
+    end
+  end
+
+  def situation(%Email{status: status}), do: status
 
   def mark_sent(%Email{} = email, message_id, provider \\ nil) do
     now = DateTime.utc_now(:second)
@@ -651,8 +721,6 @@ defmodule Courier.Core.Emails do
     Webhooks.enqueue(email, event)
     event
   end
-
-  @failure_types [:failed, :not_found, :bounced, :spam]
 
   def failure_types, do: @failure_types
 

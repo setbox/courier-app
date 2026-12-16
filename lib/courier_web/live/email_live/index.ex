@@ -4,7 +4,7 @@ defmodule CourierWeb.EmailLive.Index do
   import CourierWeb.AppComponents
 
   alias Courier.Core.{Apps, Emails}
-  alias CourierWeb.Format
+  alias CourierWeb.{EmailFilters, Format}
 
   @filters ~w(status to from_date to_date)
 
@@ -54,22 +54,8 @@ defmodule CourierWeb.EmailLive.Index do
      |> assign(:next_cursor, next_cursor)}
   end
 
-  defp to_keyword(environment, filters) do
-    filters
-    |> Enum.map(fn
-      {"from_date", value} -> {:from_date, Format.parse_local(value)}
-      {"to_date", value} -> {:to_date, Format.parse_local(value, :end)}
-      {key, value} -> {String.to_existing_atom(key), value}
-    end)
-    |> Enum.concat(environment_id: environment.id)
-  end
-
-  defp status_options do
-    [
-      {"Todos os status", ""}
-      | Enum.map(Courier.Core.Emails.Email.statuses(), &{Format.email_status(&1), &1})
-    ]
-  end
+  defp to_keyword(environment, filters),
+    do: [{:environment_id, environment.id} | EmailFilters.to_keyword(filters)]
 
   defp recipients(email) do
     email.recipients |> Enum.filter(&(&1.kind == :to)) |> Enum.map_join(", ", & &1.address)
@@ -99,7 +85,7 @@ defmodule CourierWeb.EmailLive.Index do
             field={@filter_form[:status]}
             type="select"
             label="Status"
-            options={status_options()}
+            options={EmailFilters.status_options()}
           />
           <.input field={@filter_form[:to]} type="email" label="Destinatário" phx-debounce="400" />
           <.input
@@ -114,6 +100,9 @@ defmodule CourierWeb.EmailLive.Index do
             label="Até"
             phx-debounce="blur"
           />
+          <p :if={EmailFilters.problem?(@filters)} class="col-span-full text-xs text-neutral">
+            De e Até valem para o momento do problema, que pode ser depois do envio.
+          </p>
         </.form>
       </.card>
 
@@ -135,7 +124,9 @@ defmodule CourierWeb.EmailLive.Index do
             </p>
           </div>
           <span class="tabular text-sm text-neutral">{Format.datetime(email.inserted_at)}</span>
-          <.pilula estado={Format.estado(email.status)}>{Format.email_status(email.status)}</.pilula>
+          <.pilula estado={Format.estado(Emails.situation(email))}>
+            {Format.email_situation(Emails.situation(email))}
+          </.pilula>
           <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>

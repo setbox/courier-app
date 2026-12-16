@@ -3,9 +3,9 @@ defmodule CourierWeb.EmailLive.All do
 
   alias Courier.Core.{Apps, Emails}
   alias Courier.Core.Apps.Environment
-  alias CourierWeb.Format
+  alias CourierWeb.{EmailFilters, Format}
 
-  @filters ~w(app_id environment_id status to from_date to_date hide_local)
+  @filters ~w(app_id environment_id status category to from_date to_date hide_local)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -18,7 +18,7 @@ defmodule CourierWeb.EmailLive.All do
   @impl true
   def handle_params(params, _uri, socket) do
     filters = params |> Map.take(@filters) |> with_app(socket.assigns.environments)
-    {emails, next_cursor} = Emails.list_emails(to_keyword(filters))
+    {emails, next_cursor} = Emails.list_emails(EmailFilters.to_keyword(filters))
 
     {:noreply,
      socket
@@ -42,23 +42,14 @@ defmodule CourierWeb.EmailLive.All do
 
   def handle_event("more", _params, socket) do
     {emails, next_cursor} =
-      Emails.list_emails(to_keyword(socket.assigns.filters), cursor: socket.assigns.next_cursor)
+      Emails.list_emails(EmailFilters.to_keyword(socket.assigns.filters),
+        cursor: socket.assigns.next_cursor
+      )
 
     {:noreply,
      socket
      |> assign(:emails, socket.assigns.emails ++ emails)
      |> assign(:next_cursor, next_cursor)}
-  end
-
-  defp to_keyword(filters) do
-    filters
-    |> Enum.reject(fn {_key, value} -> value == "" end)
-    |> Enum.map(fn
-      {"from_date", value} -> {:from_date, Format.parse_local(value)}
-      {"to_date", value} -> {:to_date, Format.parse_local(value, :end)}
-      {"hide_local", value} -> {:hide_local, value == "true"}
-      {key, value} -> {String.to_existing_atom(key), value}
-    end)
   end
 
   defp with_app(%{"environment_id" => id} = filters, environments) do
@@ -89,13 +80,6 @@ defmodule CourierWeb.EmailLive.All do
       Enum.filter(environments, &(&1.app_id == app_id and not Environment.deleted?(&1)))
 
     [{"Todos os ambientes", ""} | Enum.map(environments, &{&1.name, &1.id})]
-  end
-
-  defp status_options do
-    [
-      {"Todos os status", ""}
-      | Enum.map(Courier.Core.Emails.Email.statuses(), &{Format.email_status(&1), &1})
-    ]
   end
 
   defp recipients(email) do
@@ -148,7 +132,13 @@ defmodule CourierWeb.EmailLive.All do
             field={@filter_form[:status]}
             type="select"
             label="Status"
-            options={status_options()}
+            options={EmailFilters.status_options()}
+          />
+          <.input
+            field={@filter_form[:category]}
+            type="select"
+            label="Categoria"
+            options={EmailFilters.category_options()}
           />
           <.input field={@filter_form[:to]} type="email" label="Destinatário" phx-debounce="400" />
           <.input
@@ -168,6 +158,9 @@ defmodule CourierWeb.EmailLive.All do
             type="checkbox"
             label="Esconder o ambiente local"
           />
+          <p :if={EmailFilters.problem?(@filters)} class="col-span-full text-xs text-neutral">
+            De e Até valem para o momento do problema, que pode ser depois do envio.
+          </p>
         </.form>
       </.card>
 
@@ -189,7 +182,9 @@ defmodule CourierWeb.EmailLive.All do
             </p>
           </div>
           <span class="tabular text-sm text-neutral">{Format.datetime(email.inserted_at)}</span>
-          <.pilula estado={Format.estado(email.status)}>{Format.email_status(email.status)}</.pilula>
+          <.pilula estado={Format.estado(Emails.situation(email))}>
+            {Format.email_situation(Emails.situation(email))}
+          </.pilula>
           <.icon name="ti-chevron-right" class="size-5 text-neutral" />
         </.link>
       </.card>

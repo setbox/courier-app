@@ -66,6 +66,12 @@ defmodule CourierWeb.Format do
   def email_status(:sent), do: "Enviado"
   def email_status(:failed), do: "Falhou"
 
+  def email_situation(:delivered), do: "Entregue"
+  def email_situation(:not_found), do: "Não encontrado"
+  def email_situation(:bounced), do: "Devolvido"
+  def email_situation(:spam), do: "Marcado como spam"
+  def email_situation(status), do: email_status(status)
+
   def recipient_kind(:to), do: "Para"
   def recipient_kind(:cc), do: "Cc"
   def recipient_kind(:bcc), do: "Cco"
@@ -91,7 +97,10 @@ defmodule CourierWeb.Format do
   def delivery_status(:failed), do: "Falhou"
 
   def estado(status) when status in [:sent, :delivered], do: :ok
-  def estado(status) when status in [:failed, :bounced, :spam_complaint], do: :erro
+
+  def estado(status) when status in [:failed, :not_found, :bounced, :spam, :spam_complaint],
+    do: :erro
+
   def estado(:queued), do: :atencao
   def estado(_status), do: :neutro
 end

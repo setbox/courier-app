@@ -105,6 +105,78 @@ defmodule CourierWeb.EmailLiveTest do
     assert_patch(lv, ~p"/emails?#{[app_id: app.id, status: "sent"]}")
   end
 
+  test "shows and filters by the delivery situation", %{conn: conn, environment: environment} do
+    email = fn message_id ->
+      email = environment |> email_fixture() |> Courier.Repo.preload(:recipients)
+      {:ok, email} = Emails.mark_sent(email, message_id, :postmark)
+      email
+    end
+
+    event = fn message_id, attrs ->
+      payload = %{
+        "MessageID" => message_id,
+        "Recipient" => "ana@exemplo.com.br",
+        "Email" => "ana@exemplo.com.br"
+      }
+
+      {:ok, _} = Emails.apply_postmark_event(environment, Map.merge(payload, attrs))
+    end
+
+    accepted = email.("pm-accepted")
+    delivered = email.("pm-delivered")
+    event.("pm-delivered", %{"RecordType" => "Delivery"})
+    not_found = email.("pm-not-found")
+    event.("pm-not-found", %{"RecordType" => "Bounce", "Type" => "HardBounce"})
+    bounced = email.("pm-bounced")
+    event.("pm-bounced", %{"RecordType" => "Bounce", "Type" => "Blocked"})
+    spam = email.("pm-spam")
+    event.("pm-spam", %{"RecordType" => "SpamComplaint"})
+    {:ok, failed} = environment |> email_fixture() |> Emails.mark_failed(422, "não", :postmark)
+    {sandbox, _token} = sandbox_environment_fixture()
+    {:ok, kept} = sandbox |> email_fixture() |> Emails.mark_sent("sandbox-1", :sandbox)
+
+    {:ok, lv, _html} = live(conn, ~p"/emails")
+
+    for {item, label} <- [
+          {accepted, "Enviado"},
+          {delivered, "Entregue"},
+          {not_found, "Não encontrado"},
+          {bounced, "Devolvido"},
+          {spam, "Marcado como spam"},
+          {failed, "Falhou"},
+          {kept, "Entregue"}
+        ],
+        do: assert(has_element?(lv, "#email-#{item.id}", label))
+
+    all = [accepted, delivered, not_found, bounced, spam, failed, kept]
+
+    for {status, expected} <- [
+          {"sent", [accepted]},
+          {"delivered", [delivered, kept]},
+          {"problem", [not_found, bounced, spam, failed]},
+          {"not_found", [not_found]},
+          {"bounced", [bounced]},
+          {"spam", [spam]},
+          {"failed", [failed]}
+        ] do
+      {:ok, lv, _html} = live(conn, ~p"/emails?#{[status: status]}")
+      shown = Enum.filter(all, &has_element?(lv, "#email-#{&1.id}"))
+      assert Enum.map(shown, & &1.id) == for(e <- all, e in expected, do: e.id)
+    end
+  end
+
+  test "hides the local environment when asked", %{conn: conn, email: email} do
+    {local, _token} = configured_environment_fixture(%{name: "local"})
+    local_email = email_fixture(local)
+
+    {:ok, lv, _html} = live(conn, ~p"/emails")
+    assert has_element?(lv, "#email-#{local_email.id}")
+
+    lv |> form("#filter_form", filters: %{hide_local: "true"}) |> render_change()
+    refute has_element?(lv, "#email-#{local_email.id}")
+    assert has_element?(lv, "#email-#{email.id}")
+  end
+
   test "filters by date and time in Brasília time", %{
     conn: conn,
     environment: environment,

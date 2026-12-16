@@ -33,6 +33,9 @@ defmodule CourierWeb.EmailLive.Show do
   defp back_label(%{deleted_at: nil, name: name}), do: "E-mails de #{name}"
   defp back_label(environment), do: environment.app.name
 
+  defp recipient_status(email, recipient),
+    do: if(Emails.sandbox?(email), do: :delivered, else: recipient.status)
+
   defp load_body(email) do
     case Emails.fetch_body(email) do
       {:ok, body} -> body
@@ -75,8 +78,8 @@ defmodule CourierWeb.EmailLive.Show do
         <:subtitle>
           <span class="flex flex-wrap items-center gap-2">
             {@email.environment.app.name} / {@email.environment.name}
-            <.pilula estado={Format.estado(@email.status)}>
-              {Format.email_status(@email.status)}
+            <.pilula estado={Format.estado(Emails.situation(@email))}>
+              {Format.email_situation(Emails.situation(@email))}
             </.pilula>
           </span>
         </:subtitle>
@@ -87,7 +90,7 @@ defmodule CourierWeb.EmailLive.Show do
         id="sandbox-notice"
         class="rounded-box border border-base-300 border-l-4 border-l-warning p-4 text-sm"
       >
-        Sandbox: o Courier guardou este e-mail e não enviou a ninguém.
+        Este e-mail foi entregue ao Sandbox do Courier, que o guardou. Não saiu por um provider real.
       </div>
 
       <.abas label="Seções do e-mail">
@@ -190,7 +193,9 @@ defmodule CourierWeb.EmailLive.Show do
               </span>
               <span :if={r.detail} class="text-xs text-neutral">{r.detail}</span>
             </span>
-            <.pilula estado={Format.estado(r.status)}>{Format.recipient_status(r.status)}</.pilula>
+            <.pilula estado={Format.estado(recipient_status(@email, r))}>
+              {Format.recipient_status(recipient_status(@email, r))}
+            </.pilula>
           </div>
         </.card>
 

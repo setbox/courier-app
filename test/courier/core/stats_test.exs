@@ -101,7 +101,16 @@ defmodule Courier.Core.StatsTest do
 
     series = Stats.series(:days_7)
     assert series.totals.sent == 16
+    assert series.totals.delivered == 13
     assert Enum.sum(series.by_provider[:sandbox]) == 9
+  end
+
+  test "series counts what the sandbox kept today as delivered" do
+    {sandbox, _token} = sandbox_environment_fixture()
+    {:ok, _} = sandbox |> email_fixture() |> Emails.mark_sent("sandbox-1", :sandbox)
+    {:ok, _} = sandbox |> email_fixture() |> Emails.mark_failed(500, "body", :sandbox)
+
+    assert %{sent: 1, delivered: 1, failed: 1} = Stats.series(:days_7).totals
   end
 
   test "series counts local environments" do

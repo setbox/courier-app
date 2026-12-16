@@ -164,8 +164,16 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   não mudar quando o ambiente troca de provider.
 - **Sandbox e ambiente `local` contam como os outros** (2026-12-16): aparecem no Painel (totais,
   gráficos e filtros), em `/emails`, em Falhas e no MCP. Substitui a decisão de 2026-12-09, que os
-  deixava fora do Painel; os contadores sempre foram gravados, então o histórico volta junto. O Sandbox
-  não gera evento de entrega: os e-mails dele somam em Enviados e não em Entregues.
+  deixava fora do Painel; os contadores sempre foram gravados, então o histórico volta junto. O e-mail que o
+  Sandbox guardou conta como enviado e entregue: o Sandbox é o destino dele. Como não há evento de
+  entrega, `Stats.series` iguala os entregues do Sandbox aos enviados na leitura, histórico incluído.
+- **O clique no gráfico leva o filtro junto** (2026-12-16): "Problemas de entrega" abre `/emails` com o
+  status "Com problema de entrega" (recusado, não encontrado, devolvido ou spam), e os três gráficos levam
+  a categoria escolhida. Com filtro de problema, o período vale para o momento do problema, como no
+  gráfico, e não para o do recebimento.
+- **A etiqueta do e-mail mostra a situação da entrega** (2026-12-16), não só o aceite: `Emails.situation/1`
+  dá Entregue, Não encontrado, Devolvido ou Marcado como spam. "Enviado" é o aceito pelo provider ainda
+  sem confirmação de entrega. `emails.status` e a API não mudam.
 - **Filtro do Painel** (2026-12-09): em duas etapas (aplicação, depois ambiente) e categorias em caixas
   de marcar; as duas marcadas, ou nenhuma, valem como todas.
 - **Falhas** é uma aba do ambiente (`/apps/:app_id/environments/:id/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou
