@@ -228,7 +228,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
       lv
       |> element("#delete-environment")
       |> render_click()
-      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
+      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}/environments")
 
     assert html =~ "Ambiente excluído."
     refute html =~ "Remova o webhook"
@@ -243,7 +243,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
       lv
       |> element("#delete-environment")
       |> render_click()
-      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
+      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}/environments")
 
     assert html =~
              "Remova o webhook deste ambiente no Brevo (/webhooks/brevo/#{environment.id})."
@@ -259,7 +259,7 @@ defmodule CourierWeb.EnvironmentLiveTest do
       lv
       |> element("#delete-environment")
       |> render_click()
-      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}")
+      |> follow_redirect(conn, ~p"/apps/#{environment.app_id}/environments")
 
     assert html =~ "O histórico e as contagens continuam."
 

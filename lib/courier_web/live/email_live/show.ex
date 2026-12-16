@@ -28,7 +28,7 @@ defmodule CourierWeb.EmailLive.Show do
   defp back_path(%{deleted_at: nil, app: app} = environment),
     do: ~p"/apps/#{app}/environments/#{environment}/emails"
 
-  defp back_path(environment), do: ~p"/apps/#{environment.app}"
+  defp back_path(environment), do: ~p"/apps/#{environment.app}/environments"
 
   defp back_label(%{deleted_at: nil, name: name}), do: "E-mails de #{name}"
   defp back_label(environment), do: environment.app.name

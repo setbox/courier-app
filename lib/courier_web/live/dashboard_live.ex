@@ -1,6 +1,7 @@
 defmodule CourierWeb.DashboardLive do
   use CourierWeb, :live_view
 
+  import CourierWeb.AppComponents
   import CourierWeb.ChartComponents
 
   alias Courier.Core.Apps
@@ -34,10 +35,13 @@ defmodule CourierWeb.DashboardLive do
   ]
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
+    app = if socket.assigns.live_action == :app, do: Apps.get_app!(params["app_id"])
+
     {:ok,
      socket
-     |> assign(:page_title, "Painel")
+     |> assign(:page_title, if(app, do: "Painel · #{app.name}", else: "Painel"))
+     |> assign(:app, app)
      |> assign(:all_environments, Apps.list_environments_with_deleted())
      |> assign(:environments, charted_environments())
      |> assign(:hidden, MapSet.new())}
@@ -107,6 +111,9 @@ defmodule CourierWeb.DashboardLive do
 
   @impl true
   def handle_event("filter", %{"filters" => filters}, socket) do
+    app = socket.assigns.app
+    filters = if app, do: Map.put(filters, "app_id", app.id), else: filters
+
     filters =
       if filters["app_id"] != socket.assigns.params["app_id"],
         do: Map.delete(filters, "environment_id"),
@@ -128,7 +135,7 @@ defmodule CourierWeb.DashboardLive do
       |> Map.reject(fn {_key, value} -> value in [nil, "", []] end)
       |> Map.put("period", socket.assigns.period)
 
-    {:noreply, push_patch(socket, to: ~p"/?#{params}")}
+    {:noreply, push_patch(socket, to: dashboard_path(app, params))}
   end
 
   def handle_event("toggle_series", %{"key" => key}, socket) do
@@ -142,6 +149,9 @@ defmodule CourierWeb.DashboardLive do
 
     {:noreply, assign(socket, :hidden, hidden)}
   end
+
+  defp dashboard_path(nil, params), do: ~p"/?#{params}"
+  defp dashboard_path(app, params), do: ~p"/apps/#{app}?#{Map.delete(params, "app_id")}"
 
   defp blank_to_nil(value) when value in [nil, ""], do: nil
   defp blank_to_nil(value), do: value
@@ -178,7 +188,7 @@ defmodule CourierWeb.DashboardLive do
   end
 
   defp provider_series(by_provider) do
-    for provider <- ChannelConfig.providers() -- [:sandbox],
+    for provider <- ChannelConfig.delivery_providers(),
         values = Map.get(by_provider, provider, []),
         Enum.sum(values) > 0 do
       %{
@@ -225,11 +235,23 @@ defmodule CourierWeb.DashboardLive do
       |> assign(:kpis, kpis(assigns.series.totals))
 
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:dashboard}>
-      <.header>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:dashboard}
+      apps={@nav_apps}
+      app={@app}
+    >
+      <.app_header :if={@app} app={@app} aba={:dashboard} />
+
+      <.header :if={is_nil(@app)}>
         Painel
         <:subtitle>{subtitle(@period)}</:subtitle>
       </.header>
+
+      <.empty_state :if={@nav_apps == []} icon="ti-apps" title="Nenhuma aplicação cadastrada.">
+        Use Nova aplicação para cadastrar a primeira, com os ambientes e o token de envio.
+      </.empty_state>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <.form
@@ -238,7 +260,12 @@ defmodule CourierWeb.DashboardLive do
           phx-change="filter"
           class="flex flex-wrap items-center gap-2"
         >
-          <select name="filters[app_id]" class="select w-52" aria-label="Aplicação">
+          <select
+            :if={is_nil(@app)}
+            name="filters[app_id]"
+            class="select w-52"
+            aria-label="Aplicação"
+          >
             <option value="">Todas as aplicações</option>
             <option :for={app <- apps(@environments)} value={app.id} selected={@app_id == app.id}>
               {app.name}
@@ -280,7 +307,7 @@ defmodule CourierWeb.DashboardLive do
         <.segmentos label="Período">
           <:item
             :for={{code, _period, label} <- @periods}
-            patch={~p"/?#{Map.put(@params, "period", code)}"}
+            patch={dashboard_path(@app, Map.put(@params, "period", code))}
             active={code == @period}
           >
             {label}

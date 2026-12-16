@@ -2,7 +2,7 @@ defmodule CourierWeb.AppComponents do
   use CourierWeb, :html
 
   attr :app, :map, required: true
-  attr :aba, :atom, values: [:environments, :templates]
+  attr :aba, :atom, values: [:dashboard, :environments, :templates]
   slot :novo
 
   def app_header(assigns) do
@@ -28,7 +28,8 @@ defmodule CourierWeb.AppComponents do
 
   defp sections(app) do
     [
-      {:environments, "Ambientes", ~p"/apps/#{app}"},
+      {:dashboard, "Painel", ~p"/apps/#{app}"},
+      {:environments, "Ambientes", ~p"/apps/#{app}/environments"},
       {:templates, "Templates", ~p"/apps/#{app}/templates"}
     ]
   end
@@ -38,7 +39,9 @@ defmodule CourierWeb.AppComponents do
 
   def environment_header(assigns) do
     ~H"""
-    <.back_link navigate={~p"/apps/#{@environment.app}"}>{@environment.app.name}</.back_link>
+    <.back_link navigate={~p"/apps/#{@environment.app}/environments"}>
+      {@environment.app.name}
+    </.back_link>
 
     <.header>
       {@environment.name}

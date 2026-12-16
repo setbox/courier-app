@@ -12,7 +12,7 @@ defmodule CourierWeb.EmailLive.All do
     {:ok,
      socket
      |> assign(:page_title, "E-mails")
-     |> assign(:environments, Apps.list_environments_with_deleted())}
+     |> assign(:environments, Apps.list_environments_not_using(:sandbox))}
   end
 
   @impl true
@@ -23,6 +23,7 @@ defmodule CourierWeb.EmailLive.All do
     {:noreply,
      socket
      |> assign(:filters, filters)
+     |> assign(:app, Enum.find(socket.assigns.nav_apps, &(&1.id == filters["app_id"])))
      |> assign(:filter_form, to_form(filters, as: "filters"))
      |> assign(:emails, emails)
      |> assign(:next_cursor, next_cursor)}
@@ -58,6 +59,7 @@ defmodule CourierWeb.EmailLive.All do
       {"hide_local", value} -> {:hide_local, value == "true"}
       {key, value} -> {String.to_existing_atom(key), value}
     end)
+    |> Enum.concat(hide_sandbox: true)
   end
 
   defp with_app(%{"environment_id" => id} = filters, environments) do
@@ -98,12 +100,22 @@ defmodule CourierWeb.EmailLive.All do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} active={:dashboard}>
-      <.back_link navigate={~p"/"}>Painel</.back_link>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      active={:dashboard}
+      apps={@nav_apps}
+      app={@app}
+    >
+      <.back_link navigate={if @app, do: ~p"/apps/#{@app}", else: ~p"/"}>
+        {if @app, do: @app.name, else: "Painel"}
+      </.back_link>
 
       <.header>
         E-mails
-        <:subtitle>De todas as aplicações, nos últimos 90 dias.</:subtitle>
+        <:subtitle>
+          {if @app, do: "De #{@app.name}", else: "De todas as aplicações"}, nos últimos 90 dias.
+        </:subtitle>
       </.header>
 
       <.card class="p-4">

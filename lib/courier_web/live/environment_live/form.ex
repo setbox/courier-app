@@ -55,7 +55,8 @@ defmodule CourierWeb.EnvironmentLive.Form do
     end
   end
 
-  defp cancel_path(%{environment: %Environment{id: nil}, app: app}), do: ~p"/apps/#{app}"
+  defp cancel_path(%{environment: %Environment{id: nil}, app: app}),
+    do: ~p"/apps/#{app}/environments"
 
   defp cancel_path(%{environment: environment, app: app}),
     do: ~p"/apps/#{app}/environments/#{environment}"
@@ -70,7 +71,7 @@ defmodule CourierWeb.EnvironmentLive.Form do
       apps={@nav_apps}
       app={@app}
     >
-      <.back_link navigate={~p"/apps/#{@app}"}>{@app.name}</.back_link>
+      <.back_link navigate={~p"/apps/#{@app}/environments"}>{@app.name}</.back_link>
 
       <.header>
         {@page_title}

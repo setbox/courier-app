@@ -1,6 +1,6 @@
 defmodule Courier.MCP.Tools.ListEmails do
   @moduledoc """
-  E-mails recebidos pela API, do mais recente para o mais antigo, com filtros. Datas em AAAA-MM-DD.
+  E-mails recebidos pela API, do mais recente para o mais antigo, com filtros. Os e-mails do Sandbox do Courier só aparecem quando se informa o ambiente. Datas em AAAA-MM-DD.
   """
 
   use Anubis.Server.Component, type: :tool, annotations: %{"readOnlyHint" => true}
@@ -25,6 +25,7 @@ defmodule Courier.MCP.Tools.ListEmails do
     MCP.with_user(frame, fn _user ->
       filters = [
         environment_id: MCP.arg(params, :environment_id),
+        hide_sandbox: MCP.arg(params, :environment_id) in [nil, ""],
         app_id: MCP.arg(params, :app_id),
         status: MCP.arg(params, :status),
         category: category(MCP.arg(params, :category)),

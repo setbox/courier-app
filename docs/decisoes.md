@@ -62,6 +62,10 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
 - **Lista global de e-mails pelo gráfico** (2026-12-12): `/emails` mostra os e-mails de todas as
   aplicações, com filtro de aplicação e ambiente. Não tem item no menu: a entrada é o clique no dia do
   gráfico do Painel sem aplicação no filtro. O detalhe do e-mail continua dentro da aplicação.
+- **Aplicações na tela inicial** (2026-12-16): a tela inicial abre com o menu lateral das aplicações, como no
+  CRM. "Todas as aplicações" (`/`) é o Painel geral; cada aplicação abre as abas Painel
+  (`/apps/:app_id`, o mesmo Painel só com os ambientes dela), Ambientes (`/apps/:app_id/environments`)
+  e Templates. Saem o item Aplicações do trilho (o cubo abre a tela inicial) e a rota `/apps`.
 - **Providers globais, credencial no ambiente** (2026-12-14): a tabela `providers` é a lista global,
   em Ajustes > Providers (`/providers`), sem credencial. Cada linha é uma integração que o Courier já
   sabe usar (Postmark, Brevo, Sandbox), com descrição e ativo. O nome é fixo pela integração, para o
@@ -164,6 +168,10 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   ambientes que usam o Sandbox. O MCP `get_dashboard` segue a mesma regra. Os e-mails do Sandbox
   continuam em E-mails. Filtro em duas etapas (aplicação, depois ambiente) e categorias em caixas
   de marcar; as duas marcadas, ou nenhuma, valem como todas.
+- **E-mail do Sandbox só aparece no ambiente dele** (2026-12-16): a lista global `/emails` não mostra
+  esses e-mails nem lista, nos filtros, ambientes que usam o Sandbox; o filtro de provider de Falhas não
+  tem o Sandbox. No MCP, `list_emails` e `list_failures` só os trazem com `environment_id`. E-mail ainda na
+  fila, sem provider gravado, conta como Sandbox se for esse o provider em uso no ambiente.
 - **Falhas** é uma aba do ambiente (`/apps/:app_id/environments/:id/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou
   que marcaram spam, dentro da retenção de 90 dias.
 

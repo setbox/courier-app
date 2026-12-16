@@ -1,6 +1,6 @@
 defmodule Courier.MCP.Tools.ListFailures do
   @moduledoc """
-  Falhas de entrega no período: e-mails recusados pelo provider (failed), endereço não encontrado (not_found), outras devoluções (bounced) e marcação como spam (spam). Traz a contagem por tipo e a lista, da mais recente para a mais antiga. Só o que está dentro da retenção de 90 dias.
+  Falhas de entrega no período: e-mails recusados pelo provider (failed), endereço não encontrado (not_found), outras devoluções (bounced) e marcação como spam (spam). Traz a contagem por tipo e a lista, da mais recente para a mais antiga. As do Sandbox do Courier só aparecem quando se informa o ambiente. Só o que está dentro da retenção de 90 dias.
   """
 
   use Anubis.Server.Component, type: :tool, annotations: %{"readOnlyHint" => true}
@@ -16,7 +16,7 @@ defmodule Courier.MCP.Tools.ListFailures do
     field :period, :string, description: "7d, 30d (padrão) ou 12m"
     field :type, :string, description: "failed, not_found, bounced ou spam"
     field :environment_id, :string
-    field :provider, :string, description: "postmark, brevo ou sandbox"
+    field :provider, :string, description: "postmark ou brevo"
     field :recipient, :string, description: "Parte do e-mail ou domínio do destinatário"
     field :limit, :integer, description: "Até 200 (padrão 50)"
   end
@@ -28,12 +28,16 @@ defmodule Courier.MCP.Tools.ListFailures do
       type = Enum.find(Emails.failure_types(), &(Atom.to_string(&1) == MCP.arg(params, :type)))
 
       provider =
-        Enum.find(ChannelConfig.providers(), &(Atom.to_string(&1) == MCP.arg(params, :provider)))
+        Enum.find(
+          ChannelConfig.delivery_providers(),
+          &(Atom.to_string(&1) == MCP.arg(params, :provider))
+        )
 
       filters = %{
         since: Stats.since(period),
         type: type,
         environment_id: MCP.arg(params, :environment_id),
+        hide_sandbox: MCP.arg(params, :environment_id) in [nil, ""],
         provider: provider,
         q: MCP.arg(params, :recipient)
       }

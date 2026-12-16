@@ -293,6 +293,9 @@ defmodule Courier.Core.Emails do
 
         where(query, [e], e.environment_id not in subquery(local))
 
+      {:hide_sandbox, true}, query ->
+        where(query, ^not_sandbox_condition(:email))
+
       {:status, status}, query ->
         case cast_status(status) do
           nil -> where(query, false)
@@ -751,6 +754,9 @@ defmodule Courier.Core.Emails do
       {:provider, p}, q when is_atom(p) and not is_nil(p) ->
         where(q, ^provider_condition(source, p))
 
+      {:hide_sandbox, true}, q ->
+        where(q, ^not_sandbox_condition(source))
+
       {:q, term}, q when is_binary(term) and term != "" ->
         where_address(q, source, "%#{term}%")
 
@@ -773,6 +779,28 @@ defmodule Courier.Core.Emails do
 
   defp provider_condition(:email, provider), do: dynamic([e], e.provider == ^provider)
   defp provider_condition(:recipient, provider), do: dynamic([email: e], e.provider == ^provider)
+
+  defp not_sandbox_condition(:email) do
+    dynamic(
+      [e],
+      e.provider != :sandbox or
+        (is_nil(e.provider) and e.environment_id not in subquery(sandbox_environments()))
+    )
+  end
+
+  defp not_sandbox_condition(:recipient) do
+    dynamic(
+      [email: e],
+      e.provider != :sandbox or
+        (is_nil(e.provider) and e.environment_id not in subquery(sandbox_environments()))
+    )
+  end
+
+  defp sandbox_environments do
+    from c in ChannelConfig,
+      where: c.channel == :email and c.active and c.provider == :sandbox,
+      select: c.environment_id
+  end
 
   defp where_address(query, :email, pattern) do
     where(

@@ -11,7 +11,7 @@ defmodule CourierWeb.Layouts do
   slot :inner_block, required: true
 
   def app(assigns) do
-    area = Enum.find(areas(), &(assigns.active in &1.keys))
+    area = Enum.find([apps_area() | areas()], &(assigns.active in &1.keys))
     itens = itens(area, assigns)
     selected = Enum.find(itens, & &1.active)
 
@@ -20,8 +20,8 @@ defmodule CourierWeb.Layouts do
         areas: areas(),
         area: area,
         itens: itens,
-        current_label:
-          if(assigns.active == :dashboard, do: "Painel", else: selected && selected.label)
+        in_apps?: area == apps_area(),
+        current_label: selected && selected.label
       )
 
     ~H"""
@@ -33,8 +33,8 @@ defmodule CourierWeb.Layouts do
         <.link
           navigate={~p"/"}
           class="trilho-marca flex h-10 w-10 shrink-0 items-center justify-center md:mb-3"
-          aria-label="Painel do Courier"
-          aria-current={@active == :dashboard && "page"}
+          aria-label="Aplicações"
+          aria-current={@in_apps? && "true"}
         >
           <.simbolo class="h-7 w-6" />
         </.link>
@@ -74,13 +74,7 @@ defmodule CourierWeb.Layouts do
               {item.label}
             </:item>
           </.nav_lateral>
-          <p :if={@itens == []} class="px-3 py-2 text-sm text-base-content/70">
-            Nenhuma aplicação cadastrada.
-          </p>
-          <div
-            :if={@active == :apps and @itens != []}
-            class="mt-2 border-t border-base-300 pt-2"
-          >
+          <div :if={@in_apps?} class="mt-2 border-t border-base-300 pt-2">
             <.link
               id="new-app"
               navigate={~p"/apps/new"}
@@ -136,9 +130,10 @@ defmodule CourierWeb.Layouts do
     """
   end
 
+  defp apps_area, do: %{keys: [:dashboard, :apps], label: "Aplicações"}
+
   defp areas do
     [
-      %{keys: [:apps], label: "Aplicações", icon: "ti-apps", path: ~p"/apps"},
       %{
         keys: [:providers, :mcp, :audit],
         label: "Ajustes",
@@ -148,15 +143,25 @@ defmodule CourierWeb.Layouts do
     ]
   end
 
-  defp itens(%{keys: [:apps]}, %{apps: apps, app: current}) do
-    for app <- apps do
-      %{
-        label: app.name,
-        path: ~p"/apps/#{app}",
-        icon: nil,
-        active: current != nil and app.id == current.id
-      }
-    end
+  defp itens(%{keys: [:dashboard, :apps]}, %{active: active, apps: apps, app: current}) do
+    all = %{
+      label: "Todas as aplicações",
+      path: ~p"/",
+      icon: nil,
+      active: active == :dashboard and is_nil(current)
+    }
+
+    [
+      all
+      | for app <- apps do
+          %{
+            label: app.name,
+            path: ~p"/apps/#{app}",
+            icon: nil,
+            active: current != nil and app.id == current.id
+          }
+        end
+    ]
   end
 
   defp itens(%{keys: [:providers, :mcp, :audit]}, %{active: active}) do

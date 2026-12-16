@@ -107,7 +107,8 @@ defmodule CourierWeb.EnvironmentLive.Show do
         {:error, :not_found} -> "O ambiente já tinha sido excluído."
       end
 
-    {:noreply, socket |> put_flash(:info, message) |> push_navigate(to: ~p"/apps/#{app}")}
+    {:noreply,
+     socket |> put_flash(:info, message) |> push_navigate(to: ~p"/apps/#{app}/environments")}
   end
 
   defp deleted_message(result, configs) do

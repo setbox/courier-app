@@ -75,11 +75,11 @@ defmodule CourierWeb.Router do
 
     live_session :require_authenticated_user,
       on_mount: [{CourierWeb.UserAuth, :require_authenticated}, CourierWeb.AppNav] do
-      live "/", DashboardLive
+      live "/", DashboardLive, :all
       live "/emails", EmailLive.All
-      live "/apps", AppLive.Index
       live "/apps/new", AppLive.Form, :new
-      live "/apps/:app_id", AppLive.Show
+      live "/apps/:app_id", DashboardLive, :app
+      live "/apps/:app_id/environments", AppLive.Show
       live "/apps/:app_id/edit", AppLive.Form, :edit
       live "/apps/:app_id/environments/new", EnvironmentLive.Form, :new
       live "/apps/:app_id/environments/:id", EnvironmentLive.Show

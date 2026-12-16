@@ -45,7 +45,7 @@ defmodule CourierWeb.AppLive.Form do
         {:noreply,
          socket
          |> put_flash(:info, "Aplicação salva.")
-         |> push_navigate(to: ~p"/apps/#{app}")}
+         |> push_navigate(to: ~p"/apps/#{app}/environments")}
 
       {:error, changeset} ->
         {:noreply, assign(socket, :form, to_form(changeset))}
@@ -80,7 +80,9 @@ defmodule CourierWeb.AppLive.Form do
             Identificador <code>{@app.slug}</code>: não muda ao renomear.
           </p>
           <.acoes class="col-span-full mt-2">
-            <.button navigate={if @app.id, do: ~p"/apps/#{@app}", else: ~p"/apps"}>Cancelar</.button>
+            <.button navigate={if @app.id, do: ~p"/apps/#{@app}/environments", else: ~p"/"}>
+              Cancelar
+            </.button>
             <.button variant="primary" phx-disable-with="Salvando...">Salvar</.button>
           </.acoes>
         </.form>

@@ -45,6 +45,29 @@ defmodule Courier.MCP.ToolsTest do
     assert {:ok, %{"registros" => []}} = call(Tools.SearchAudit, %{}, frame)
   end
 
+  test "sandbox emails and failures only show up when the environment is given", %{
+    frame: frame,
+    email: email
+  } do
+    {sandbox, _token} = sandbox_environment_fixture()
+    kept = email_fixture(sandbox)
+    {:ok, _} = Emails.mark_failed(kept, 500, "body", :sandbox)
+
+    assert {:ok, %{"emails" => [%{"id" => id}]}} = call(Tools.ListEmails, %{}, frame)
+    assert id == email.id
+
+    assert {:ok, %{"contagem" => %{"failed" => 1}, "falhas" => [_]}} =
+             call(Tools.ListFailures, %{}, frame)
+
+    assert {:ok, %{"emails" => [%{"id" => id}]}} =
+             call(Tools.ListEmails, %{environment_id: sandbox.id}, frame)
+
+    assert id == kept.id
+
+    assert {:ok, %{"contagem" => %{"failed" => 1}}} =
+             call(Tools.ListFailures, %{environment_id: sandbox.id}, frame)
+  end
+
   test "an action asks for reason and confirmation before changing anything", %{frame: frame} do
     assert {:error, message} = call(Tools.CreateApp, %{name: "Planta"}, frame)
     assert message =~ "motivo"

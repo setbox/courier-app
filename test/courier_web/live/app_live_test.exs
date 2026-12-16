@@ -12,15 +12,8 @@ defmodule CourierWeb.AppLiveTest do
     assert {:error, {:redirect, %{to: "/login"}}} = live(build_conn(), ~p"/")
   end
 
-  test "opens the first app of the list", %{conn: conn} do
-    app_fixture(name: "Beta")
-    first = app_fixture(name: "Alfa")
-
-    assert {:error, {:live_redirect, %{to: to}}} = live(conn, ~p"/apps")
-    assert to == ~p"/apps/#{first}"
-
-    {:ok, lv, html} = live(conn, to)
-    refute html =~ "<form"
+  test "opens the form of a new app from the side menu", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/")
 
     assert {:ok, _lv, html} =
              lv |> element("#new-app") |> render_click() |> follow_redirect(conn, ~p"/apps/new")
@@ -29,7 +22,7 @@ defmodule CourierWeb.AppLiveTest do
   end
 
   test "without apps shows how to create the first one", %{conn: conn} do
-    {:ok, lv, html} = live(conn, ~p"/apps")
+    {:ok, lv, html} = live(conn, ~p"/")
 
     assert html =~ "Nenhuma aplicação cadastrada."
     assert has_element?(lv, "a[href='/apps/new']", "Nova aplicação")
@@ -60,7 +53,7 @@ defmodule CourierWeb.AppLiveTest do
       lv
       |> form("#app_form", app: %{name: "Novo nome"})
       |> render_submit()
-      |> follow_redirect(conn, ~p"/apps/#{app}")
+      |> follow_redirect(conn, ~p"/apps/#{app}/environments")
 
     assert html =~ "Novo nome"
     assert Apps.get_app!(app.id).slug == app.slug
@@ -84,7 +77,7 @@ defmodule CourierWeb.AppLiveTest do
     app = Apps.get_app!(brevo.app_id)
     local = environment_fixture(%{app: app, name: "local"})
 
-    {:ok, lv, _html} = live(conn, ~p"/apps/#{app}")
+    {:ok, lv, _html} = live(conn, ~p"/apps/#{app}/environments")
     assert has_element?(lv, "#environment-#{brevo.id}", "Brevo")
     assert has_element?(lv, "#environment-#{local.id}", "sem provider")
 
@@ -97,8 +90,9 @@ defmodule CourierWeb.AppLiveTest do
     other = app_fixture()
 
     {:ok, lv, _html} = live(conn, ~p"/")
-    refute has_element?(lv, "aside")
-    assert has_element?(lv, "nav[aria-label='Áreas'] a[href='/apps']", "Aplicações")
+    assert has_element?(lv, "aside a[href='/'][aria-current='page']", "Todas as aplicações")
+    assert has_element?(lv, "aside a[href='/apps/#{app.id}']", app.name)
+    refute has_element?(lv, "nav[aria-label='Áreas'] a", "Aplicações")
 
     {:ok, lv, _html} = live(conn, ~p"/apps/new")
     assert has_element?(lv, "aside a[href='/apps/#{app.id}']", app.name)
@@ -106,7 +100,8 @@ defmodule CourierWeb.AppLiveTest do
     refute has_element?(lv, "aside a[aria-current]")
 
     for {tab, path} <- [
-          environments: ~p"/apps/#{app}",
+          dashboard: ~p"/apps/#{app}",
+          environments: ~p"/apps/#{app}/environments",
           templates: ~p"/apps/#{app}/templates"
         ] do
       {:ok, lv, _html} = live(conn, path)

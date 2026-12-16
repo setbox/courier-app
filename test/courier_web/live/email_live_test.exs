@@ -85,6 +85,23 @@ defmodule CourierWeb.EmailLiveTest do
     assert_redirect(lv, ~p"/apps/#{environment.app_id}/emails/#{email}")
   end
 
+  test "shows sandbox emails only in their environment", %{conn: conn, email: email} do
+    {sandbox, _token} = sandbox_environment_fixture()
+    queued = email_fixture(sandbox)
+    sent = email_fixture(sandbox)
+    {:ok, _} = Emails.mark_sent(sent, "sandbox-1", :sandbox)
+
+    {:ok, lv, _html} = live(conn, ~p"/emails")
+    assert has_element?(lv, "#email-#{email.id}")
+    refute has_element?(lv, "#email-#{queued.id}")
+    refute has_element?(lv, "#email-#{sent.id}")
+    refute has_element?(lv, "#filter_form option", sandbox.app.name)
+
+    {:ok, lv, _html} = live(conn, emails_path(sandbox))
+    assert has_element?(lv, "#email-#{queued.id}")
+    assert has_element?(lv, "#email-#{sent.id}")
+  end
+
   test "filters by date and time in Brasília time", %{
     conn: conn,
     environment: environment,
