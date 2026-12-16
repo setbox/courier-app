@@ -57,6 +57,10 @@ Chave de provider e segredo de webhook não passam pelo MCP: `configure_email` s
 Courier. As exceções são `generate_client_token` e `configure_webhook`, que devolvem uma vez o token `cl_` e o
 segredo `whsec_` (decidido em 2026-11-20).
 
+## Erros no Sentry
+
+Organização `setbox`, projeto `courier`: `SENTRY_DSN` liga o envio, `SENTRY_ENVIRONMENT` separa o ambiente e `SENTRY_RELEASE` vem do build. Tudo passa por `Courier.SentryFilter` (tipo, arquivo, linha e ids): destinatário, assunto, corpo e resposta do provider nunca sai. Job só na última tentativa. Falha tratada é avisada com `Courier.Incidents.report/3` (código fixo, causa e ids); `Logger` sozinho não chega ao Sentry. E-mail recusado por causa do destinatário (Postmark 300 e 406) não avisa.
+
 ## Autenticação
 
 **Entrada pelo portal da Setbox** (decidido em 2026-12-07; antes era só Google, desde 2026-11-20): o

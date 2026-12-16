@@ -98,6 +98,16 @@ config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
+config :sentry,
+  before_send: {Courier.SentryFilter, :before_send},
+  in_app_otp_apps: [:courier],
+  integrations: [
+    oban: [
+      capture_errors: true,
+      should_report_error_callback: &Courier.SentryFilter.report_job?/2
+    ]
+  ]
+
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 

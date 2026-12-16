@@ -7,7 +7,10 @@ defmodule Courier.Workers.SendEmail do
   alias Courier.Core.Emails
   alias Courier.Core.Emails.Email
   alias Courier.Core.Unsubscribes
+  alias Courier.Incidents
   alias Courier.Repo
+
+  @recipient_codes [300, 406]
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"email_id" => email_id}, attempt: attempt, max_attempts: max}) do
@@ -31,9 +34,16 @@ defmodule Courier.Workers.SendEmail do
       {:ok, _} = Emails.mark_sent(email, message_id, config.provider)
       :ok
     else
-      {:permanent, code, message} -> fail(email, code, message, provider(config))
-      {:error, {:rejected, code, message}} -> fail(email, code, message, provider(config))
-      {:error, {:transient, message}} -> retry(email, message, final_attempt?, provider(config))
+      {:permanent, code, message} ->
+        report(email, :provider_not_configured)
+        fail(email, code, message, provider(config))
+
+      {:error, {:rejected, code, message}} ->
+        if code not in @recipient_codes, do: report(email, {:rejected, code})
+        fail(email, code, message, provider(config))
+
+      {:error, {:transient, message}} ->
+        retry(email, message, final_attempt?, provider(config))
     end
   end
 
@@ -47,12 +57,18 @@ defmodule Courier.Workers.SendEmail do
   defp provider(%ChannelConfig{provider: provider}), do: provider
   defp provider(_config), do: nil
 
+  defp report(email, reason),
+    do: Incidents.report("emails.not_sent", reason, environment_id: email.environment_id)
+
   defp fail(email, code, message, provider) do
     {:ok, _} = Emails.mark_failed(email, code, message, provider)
     {:cancel, message}
   end
 
-  defp retry(email, message, true, provider), do: fail(email, nil, message, provider)
+  defp retry(email, message, true, provider) do
+    report(email, :attempts_exhausted)
+    fail(email, nil, message, provider)
+  end
 
   defp retry(email, message, false, _provider) do
     Emails.register_attempt(email, message)

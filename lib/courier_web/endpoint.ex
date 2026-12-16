@@ -1,4 +1,5 @@
 defmodule CourierWeb.Endpoint do
+  use Sentry.PlugCapture
   use Phoenix.Endpoint, otp_app: :courier
 
   # The session will be stored in the cookie and signed,

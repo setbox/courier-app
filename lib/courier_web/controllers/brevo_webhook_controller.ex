@@ -4,6 +4,7 @@ defmodule CourierWeb.BrevoWebhookController do
   require Logger
 
   alias Courier.Core.{Apps, Emails}
+  alias Courier.Incidents
   alias CourierWeb.InboundAuth
 
   def create(conn, %{"environment_id" => environment_id} = params) do
@@ -16,6 +17,9 @@ defmodule CourierWeb.BrevoWebhookController do
 
         {:error, reason} ->
           Logger.error("brevo webhook not applied: #{inspect(reason)}")
+
+          Incidents.report("brevo.event_not_applied", reason, environment_id: environment.id)
+
           json(conn, %{received: true, ignored: true})
       end
     else

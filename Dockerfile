@@ -42,6 +42,9 @@ RUN apk add --no-cache openssl ncurses-libs libstdc++ libgcc tzdata
 ENV PHX_SERVER=true
 ENV LANG=C.UTF-8
 
+ARG GIT_SHA=""
+ENV SENTRY_RELEASE=$GIT_SHA
+
 WORKDIR /app
 RUN chown nobody:nobody /app
 

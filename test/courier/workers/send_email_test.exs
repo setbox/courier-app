@@ -74,6 +74,7 @@ defmodule Courier.Workers.SendEmailTest do
     end)
 
     assert {:cancel, "Inactive recipient"} = perform_job(SendEmail, %{email_id: email.id})
+    assert Courier.SentryStub.events() == []
 
     email = Repo.get!(Email, email.id)
     assert email.status == :failed
@@ -88,6 +89,10 @@ defmodule Courier.Workers.SendEmailTest do
     assert Repo.get!(Email, email.id).status == :queued
 
     assert {:cancel, _} = perform_job(SendEmail, %{email_id: email.id}, attempt: 10)
+
+    assert [%{tags: %{failure: "emails.not_sent", cause: "attempts_exhausted"}}] =
+             Courier.SentryStub.events()
+
     assert Repo.get!(Email, email.id).status == :failed
   end
 

@@ -60,3 +60,5 @@ config :courier, Courier.Vault,
       {Cloak.Ciphers.AES.GCM,
        tag: "AES.GCM.V1", key: Base.decode64!("Yvd7GkRX1th7fnd71hUZAroTx8eeBh1HXLLKEO3svTQ=")}
   ]
+
+config :sentry, dsn: nil, test_mode: true, before_send: {Courier.SentryStub, :before_send}

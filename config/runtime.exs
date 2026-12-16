@@ -20,6 +20,12 @@ if System.get_env("PHX_SERVER") do
   config :courier, CourierWeb.Endpoint, server: true
 end
 
+if config_env() != :test do
+  config :sentry,
+    dsn: System.get_env("SENTRY_DSN"),
+    environment_name: System.get_env("SENTRY_ENVIRONMENT", to_string(config_env()))
+end
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||

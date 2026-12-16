@@ -7,6 +7,10 @@ defmodule Courier.Application do
 
   @impl true
   def start(_type, _args) do
+    :logger.add_handler(:sentry_handler, Sentry.LoggerHandler, %{
+      config: %{rate_limiting: [max_events: 10, interval: :timer.minutes(1)]}
+    })
+
     children = [
       CourierWeb.Telemetry,
       Courier.Repo,

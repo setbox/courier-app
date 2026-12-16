@@ -73,7 +73,8 @@ defmodule Courier.MixProject do
       {:ex_aws_s3, "~> 2.5"},
       {:hackney, "~> 1.20"},
       {:sweet_xml, "~> 0.7"},
-      {:solid, "~> 1.5"}
+      {:solid, "~> 1.5"},
+      {:sentry, "~> 14.2"}
     ]
   end
 
