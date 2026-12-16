@@ -12,7 +12,7 @@ defmodule CourierWeb.EmailLive.All do
     {:ok,
      socket
      |> assign(:page_title, "E-mails")
-     |> assign(:environments, Apps.list_environments_not_using(:sandbox))}
+     |> assign(:environments, Apps.list_environments_with_deleted())}
   end
 
   @impl true
@@ -59,7 +59,6 @@ defmodule CourierWeb.EmailLive.All do
       {"hide_local", value} -> {:hide_local, value == "true"}
       {key, value} -> {String.to_existing_atom(key), value}
     end)
-    |> Enum.concat(hide_sandbox: true)
   end
 
   defp with_app(%{"environment_id" => id} = filters, environments) do
@@ -74,8 +73,14 @@ defmodule CourierWeb.EmailLive.All do
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(value), do: value
 
-  defp app_options(environments) do
-    apps = environments |> Enum.map(& &1.app) |> Enum.uniq_by(& &1.id)
+  defp app_options(environments, app) do
+    apps =
+      environments
+      |> Enum.map(& &1.app)
+      |> Enum.concat(List.wrap(app))
+      |> Enum.uniq_by(& &1.id)
+      |> Enum.sort_by(& &1.name)
+
     [{"Todas as aplicações", ""} | Enum.map(apps, &{&1.name, &1.id})]
   end
 
@@ -130,7 +135,7 @@ defmodule CourierWeb.EmailLive.All do
             field={@filter_form[:app_id]}
             type="select"
             label="Aplicação"
-            options={app_options(@environments)}
+            options={app_options(@environments, @app)}
           />
           <.input
             field={@filter_form[:environment_id]}

@@ -98,8 +98,8 @@ de `dist/fonts/` em `priv/static/fonts/`; não edite as cópias, copie de novo q
   inicial (`/`), e a área Ajustes; menu lateral da área (`<.nav_lateral>`) e barra com a trilha
   "área / tela", o seletor de tema e a conta. Na tela inicial o menu lista "Todas as aplicações"
   (Painel geral) e as aplicações (`@nav_apps`, do `CourierWeb.AppNav`), e cada uma abre as abas Painel
-  (`DashboardLive` filtrado), Ambientes e Templates (`<.app_header>`). E-mail do Sandbox só aparece nas
-  telas do ambiente dele: nunca em gráfico, contagem, filtro ou lista global. O ambiente abre as abas E-mails, Falhas, Providers, Destinatários e Configurações
+  (`DashboardLive` filtrado), Ambientes e Templates (`<.app_header>`). O Sandbox é um
+  provider como os outros em gráfico, contagem, filtro e lista, e o ambiente `local` também conta. O ambiente abre as abas E-mails, Falhas, Providers, Destinatários e Configurações
   (`<.environment_header>`), em `/apps/:app_id/environments/:id/...`. O que pertence ao ambiente no
   banco fica no ambiente; o que é da aplicação, na aplicação. Tela nova entra numa área ou aba
   existente.

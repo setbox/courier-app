@@ -86,7 +86,7 @@ defmodule CourierWeb.FailureLive do
   defp blank_to_nil(value), do: value
 
   defp provider(value) do
-    Enum.find(ChannelConfig.delivery_providers(), &(Atom.to_string(&1) == value))
+    Enum.find(ChannelConfig.providers(), &(Atom.to_string(&1) == value))
   end
 
   defp type_label(type),
@@ -103,7 +103,7 @@ defmodule CourierWeb.FailureLive do
       assigns
       |> assign(:periods, @periods)
       |> assign(:types, @types)
-      |> assign(:providers, ChannelConfig.delivery_providers())
+      |> assign(:providers, ChannelConfig.providers())
 
     ~H"""
     <Layouts.app

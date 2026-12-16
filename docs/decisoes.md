@@ -46,7 +46,8 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   contagens do Painel continuam. Os e-mails da fila ainda saem e os eventos do provider ainda são
   gravados. O slug fica livre para um ambiente novo. O Courier não remove o webhook
   no Postmark ou no Brevo: ao excluir, avisa a pessoa para remover lá. Não há tela para restaurar. Exclusão lógica usa sempre a coluna `deleted_at`.
-- **Tudo dentro da aplicação** (2026-12-11): o menu tem só Aplicações e Ajustes, e o logo abre o Painel.
+- **Tudo dentro da aplicação** (2026-12-11), com menu e rota `/apps` substituídos em 2026-12-16 por
+  Aplicações na tela inicial (abaixo): o menu tem só Aplicações e Ajustes, e o logo abre o Painel.
   `/apps` abre a primeira aplicação da lista, e "Nova aplicação" fica no fim do menu lateral.
   A aplicação tem as abas Ambientes, E-mails, Falhas, Templates e Providers, com rotas em
   `/apps/:app_id/...`; as rotas antigas (`/falhas`, `/templates`, `/providers`) deixaram de
@@ -161,17 +162,12 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   resto da devolução é "devolvido".
 - **O e-mail guarda o provider** que o enviou ou recusou (`emails.provider`), para o gráfico por provider
   não mudar quando o ambiente troca de provider.
-- **O ambiente `local` fica fora do Painel** (2026-12-09): como o Sandbox, qualquer que seja o provider.
-  `Stats.series` ignora os ambientes de slug `local`, e o filtro não os lista.
-- **O Sandbox fica fora do Painel** (2026-12-09): `Stats.series` ignora as linhas com provider
-  `sandbox` (o contador continua gravado), o gráfico por provider não tem a série e o filtro não lista
-  ambientes que usam o Sandbox. O MCP `get_dashboard` segue a mesma regra. Os e-mails do Sandbox
-  continuam em E-mails. Filtro em duas etapas (aplicação, depois ambiente) e categorias em caixas
+- **Sandbox e ambiente `local` contam como os outros** (2026-12-16): aparecem no Painel (totais,
+  gráficos e filtros), em `/emails`, em Falhas e no MCP. Substitui a decisão de 2026-12-09, que os
+  deixava fora do Painel; os contadores sempre foram gravados, então o histórico volta junto. O Sandbox
+  não gera evento de entrega: os e-mails dele somam em Enviados e não em Entregues.
+- **Filtro do Painel** (2026-12-09): em duas etapas (aplicação, depois ambiente) e categorias em caixas
   de marcar; as duas marcadas, ou nenhuma, valem como todas.
-- **E-mail do Sandbox só aparece no ambiente dele** (2026-12-16): a lista global `/emails` não mostra
-  esses e-mails nem lista, nos filtros, ambientes que usam o Sandbox; o filtro de provider de Falhas não
-  tem o Sandbox. No MCP, `list_emails` e `list_failures` só os trazem com `environment_id`. E-mail ainda na
-  fila, sem provider gravado, conta como Sandbox se for esse o provider em uso no ambiente.
 - **Falhas** é uma aba do ambiente (`/apps/:app_id/environments/:id/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou
   que marcaram spam, dentro da retenção de 90 dias.
 

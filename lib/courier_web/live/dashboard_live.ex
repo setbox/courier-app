@@ -28,7 +28,7 @@ defmodule CourierWeb.DashboardLive do
     %{key: :spam, label: "Spam", class: "text-warning"}
   ]
 
-  @provider_classes %{postmark: "text-accent", brevo: "text-info"}
+  @provider_classes %{postmark: "text-accent", brevo: "text-info", sandbox: "text-success"}
   @categories [
     {"transactional", :transactional, "Transacional"},
     {"marketing", :marketing, "Marketing"}
@@ -42,8 +42,7 @@ defmodule CourierWeb.DashboardLive do
      socket
      |> assign(:page_title, if(app, do: "Painel · #{app.name}", else: "Painel"))
      |> assign(:app, app)
-     |> assign(:all_environments, Apps.list_environments_with_deleted())
-     |> assign(:environments, charted_environments())
+     |> assign(:environments, Apps.list_environments_with_deleted())
      |> assign(:hidden, MapSet.new())}
   end
 
@@ -91,11 +90,8 @@ defmodule CourierWeb.DashboardLive do
      |> assign(:links, Enum.map(series.buckets, &link_to_emails(&1, series.bucket, params)))}
   end
 
-  defp charted_environments,
-    do: Enum.reject(Apps.list_environments_not_using(:sandbox), &Environment.local?/1)
-
   defp app_environment_ids(socket, app_id) do
-    for env <- socket.assigns.all_environments, env.app_id == app_id, do: env.id
+    for env <- socket.assigns.environments, env.app_id == app_id, do: env.id
   end
 
   defp categories("none"), do: []
@@ -175,8 +171,7 @@ defmodule CourierWeb.DashboardLive do
     |> Map.take(["app_id", "environment_id"])
     |> Map.merge(%{
       "from_date" => "#{date}T00:00",
-      "to_date" => "#{last}T23:59",
-      "hide_local" => "true"
+      "to_date" => "#{last}T23:59"
     })
   end
 
@@ -188,7 +183,7 @@ defmodule CourierWeb.DashboardLive do
   end
 
   defp provider_series(by_provider) do
-    for provider <- ChannelConfig.delivery_providers(),
+    for provider <- ChannelConfig.providers(),
         values = Map.get(by_provider, provider, []),
         Enum.sum(values) > 0 do
       %{
@@ -253,139 +248,141 @@ defmodule CourierWeb.DashboardLive do
         Use Nova aplicação para cadastrar a primeira, com os ambientes e o token de envio.
       </.empty_state>
 
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <.form
-          for={@filter_form}
-          id="dashboard_filters"
-          phx-change="filter"
-          class="flex flex-wrap items-center gap-2"
-        >
-          <select
-            :if={is_nil(@app)}
-            name="filters[app_id]"
-            class="select w-52"
-            aria-label="Aplicação"
+      <div :if={@nav_apps != []} class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <.form
+            for={@filter_form}
+            id="dashboard_filters"
+            phx-change="filter"
+            class="flex flex-wrap items-center gap-2"
           >
-            <option value="">Todas as aplicações</option>
-            <option :for={app <- apps(@environments)} value={app.id} selected={@app_id == app.id}>
-              {app.name}
-            </option>
-          </select>
-          <select
-            name="filters[environment_id]"
-            class="select w-44"
-            aria-label="Ambiente"
-            disabled={is_nil(@app_id)}
-          >
-            <option value="">Todos os ambientes</option>
-            <option
-              :for={env <- @app_environments}
-              value={env.id}
-              selected={@environment_id == env.id}
+            <select
+              :if={is_nil(@app)}
+              name="filters[app_id]"
+              class="select w-52"
+              aria-label="Aplicação"
             >
-              {env.name}
-            </option>
-          </select>
-          <fieldset class="flex items-center gap-4 px-2">
-            <legend class="sr-only">Categorias</legend>
-            <input type="hidden" name="filters[category][]" value="" />
-            <label
-              :for={{code, category, label} <- categories_options()}
-              class="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
+              <option value="">Todas as aplicações</option>
+              <option :for={app <- apps(@environments)} value={app.id} selected={@app_id == app.id}>
+                {app.name}
+              </option>
+            </select>
+            <select
+              name="filters[environment_id]"
+              class="select w-44"
+              aria-label="Ambiente"
+              disabled={is_nil(@app_id)}
             >
-              <input
-                type="checkbox"
-                name="filters[category][]"
-                value={code}
-                checked={category in @categories}
-                class="checkbox checkbox-sm"
-              />
+              <option value="">Todos os ambientes</option>
+              <option
+                :for={env <- @app_environments}
+                value={env.id}
+                selected={@environment_id == env.id}
+              >
+                {env.name}
+              </option>
+            </select>
+            <fieldset class="flex items-center gap-4 px-2">
+              <legend class="sr-only">Categorias</legend>
+              <input type="hidden" name="filters[category][]" value="" />
+              <label
+                :for={{code, category, label} <- categories_options()}
+                class="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
+              >
+                <input
+                  type="checkbox"
+                  name="filters[category][]"
+                  value={code}
+                  checked={category in @categories}
+                  class="checkbox checkbox-sm"
+                />
+                {label}
+              </label>
+            </fieldset>
+          </.form>
+          <.segmentos label="Período">
+            <:item
+              :for={{code, _period, label} <- @periods}
+              patch={dashboard_path(@app, Map.put(@params, "period", code))}
+              active={code == @period}
+            >
               {label}
-            </label>
-          </fieldset>
-        </.form>
-        <.segmentos label="Período">
-          <:item
-            :for={{code, _period, label} <- @periods}
-            patch={dashboard_path(@app, Map.put(@params, "period", code))}
-            active={code == @period}
-          >
-            {label}
-          </:item>
-        </.segmentos>
-      </div>
+            </:item>
+          </.segmentos>
+        </div>
 
-      <div id="kpis" class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
-        <.card :for={k <- @kpis} class="flex flex-col gap-1.5 p-4">
-          <span class="text-xs font-semibold text-neutral">{k.label}</span>
-          <span class="tabular text-2xl leading-tight font-semibold">{k.value}</span>
-          <span class="tabular text-xs text-neutral">{k.share}</span>
+        <div id="kpis" class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
+          <.card :for={k <- @kpis} class="flex flex-col gap-1.5 p-4">
+            <span class="text-xs font-semibold text-neutral">{k.label}</span>
+            <span class="tabular text-2xl leading-tight font-semibold">{k.value}</span>
+            <span class="tabular text-xs text-neutral">{k.share}</span>
+          </.card>
+        </div>
+
+        <.card class="space-y-3 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">Volume de envio</h2>
+              <p class="text-xs text-neutral">Aceitos pelo provider e entregues ao destinatário</p>
+            </div>
+            <.chart_legend series={@volume} hidden={@hidden} />
+          </div>
+          <.line_chart
+            id="chart-volume"
+            label="Gráfico de linha: enviados e entregues no período"
+            labels={@labels}
+            links={@links}
+            series={@volume}
+            hidden={@hidden}
+          />
         </.card>
-      </div>
 
-      <.card class="space-y-3 p-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-semibold">Volume de envio</h2>
-            <p class="text-xs text-neutral">Aceitos pelo provider e entregues ao destinatário</p>
+        <.card class="space-y-3 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">Problemas de entrega</h2>
+              <p class="text-xs text-neutral">
+                Recusa do provider, endereço não encontrado, outras devoluções e marcação como spam
+              </p>
+            </div>
+            <.chart_legend series={@problems} hidden={@hidden} />
           </div>
-          <.chart_legend series={@volume} hidden={@hidden} />
-        </div>
-        <.line_chart
-          id="chart-volume"
-          label="Gráfico de linha: enviados e entregues no período"
-          labels={@labels}
-          links={@links}
-          series={@volume}
-          hidden={@hidden}
-        />
-      </.card>
+          <.line_chart
+            id="chart-problems"
+            label="Gráfico de linha: com erro, não encontrado, devolvidos e spam no período"
+            labels={@labels}
+            links={@links}
+            series={@problems}
+            hidden={@hidden}
+            height={220}
+          />
+        </.card>
 
-      <.card class="space-y-3 p-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-semibold">Problemas de entrega</h2>
-            <p class="text-xs text-neutral">
-              Recusa do provider, endereço não encontrado, outras devoluções e marcação como spam
-            </p>
+        <.card class="space-y-3 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">Por provider</h2>
+              <p class="text-xs text-neutral">
+                E-mails enviados por provider; o total do período vai na legenda
+              </p>
+            </div>
+            <.chart_legend
+              series={@providers}
+              hidden={@hidden}
+              totals={Map.new(@providers, &{&1.key, Enum.sum(&1.values)})}
+            />
           </div>
-          <.chart_legend series={@problems} hidden={@hidden} />
-        </div>
-        <.line_chart
-          id="chart-problems"
-          label="Gráfico de linha: com erro, não encontrado, devolvidos e spam no período"
-          labels={@labels}
-          links={@links}
-          series={@problems}
-          hidden={@hidden}
-          height={220}
-        />
-      </.card>
-
-      <.card class="space-y-3 p-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-semibold">Por provider</h2>
-            <p class="text-xs text-neutral">
-              E-mails enviados por provider; o total do período vai na legenda
-            </p>
-          </div>
-          <.chart_legend
+          <.line_chart
+            id="chart-providers"
+            label="Gráfico de linha: enviados por provider no período"
+            labels={@labels}
+            links={@links}
             series={@providers}
             hidden={@hidden}
-            totals={Map.new(@providers, &{&1.key, Enum.sum(&1.values)})}
+            height={220}
           />
-        </div>
-        <.line_chart
-          id="chart-providers"
-          label="Gráfico de linha: enviados por provider no período"
-          labels={@labels}
-          links={@links}
-          series={@providers}
-          hidden={@hidden}
-          height={220}
-        />
-      </.card>
+        </.card>
+      </div>
     </Layouts.app>
     """
   end

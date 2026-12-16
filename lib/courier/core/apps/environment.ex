@@ -45,8 +45,6 @@ defmodule Courier.Core.Apps.Environment do
 
   def local_slug, do: @local_slug
 
-  def local?(%__MODULE__{slug: slug}), do: slug == @local_slug
-
   def changeset(environment, attrs) do
     environment
     |> cast(attrs, [:name, :slug])

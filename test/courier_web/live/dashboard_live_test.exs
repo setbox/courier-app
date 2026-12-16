@@ -69,18 +69,18 @@ defmodule CourierWeb.DashboardLiveTest do
     refute has_element?(lv, "#dashboard_filters input[checked]")
   end
 
-  test "picks the app first, then its environment, and leaves the sandbox out", %{
+  test "picks the app first, then its environment, and counts the sandbox", %{
     conn: conn,
     environment: environment
   } do
     {sandbox, _token} = sandbox_environment_fixture(%{name: "local"})
     {:ok, _} = sandbox |> email_fixture() |> Emails.mark_sent("sandbox-1", :sandbox)
 
-    {:ok, lv, html} = live(conn, ~p"/")
-    refute html =~ "Sandbox"
-    refute has_element?(lv, "#dashboard_filters option", sandbox.app.name)
+    {:ok, lv, _html} = live(conn, ~p"/")
+    assert has_element?(lv, ~s{button[phx-value-key="sandbox"]})
+    assert has_element?(lv, "#dashboard_filters option", sandbox.app.name)
     assert has_element?(lv, ~s{select[name="filters[environment_id]"][disabled]})
-    assert lv |> element("#kpis") |> render() =~ ">1<"
+    assert lv |> element("#kpis") |> render() =~ ">2<"
 
     lv |> form("#dashboard_filters", filters: %{app_id: environment.app_id}) |> render_change()
     assert_patch(lv, ~p"/?#{[app_id: environment.app_id, period: "30d"]}")
@@ -108,7 +108,7 @@ defmodule CourierWeb.DashboardLiveTest do
            |> render() =~ ~r/Enviados:\s*<strong[^>]*>1</
 
     path =
-      ~p"/emails?#{%{"app_id" => environment.app_id, "from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59", "hide_local" => "true"}}"
+      ~p"/emails?#{%{"app_id" => environment.app_id, "from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59"}}"
 
     lv
     |> element("#chart-volume a", Calendar.strftime(today, "%d/%m/%Y"))
@@ -124,15 +124,8 @@ defmodule CourierWeb.DashboardLiveTest do
 
     assert_redirect(
       lv,
-      ~p"/emails?#{%{"from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59", "hide_local" => "true"}}"
+      ~p"/emails?#{%{"from_date" => "#{today}T00:00", "to_date" => "#{today}T23:59"}}"
     )
-  end
-
-  test "leaves local environments out of the filter", %{conn: conn} do
-    {local, _token} = configured_environment_fixture(%{name: "local"})
-
-    {:ok, lv, _html} = live(conn, ~p"/")
-    refute has_element?(lv, "#dashboard_filters option", local.app.name)
   end
 
   test "shows only the emails of the app in the app dashboard", %{
@@ -165,6 +158,17 @@ defmodule CourierWeb.DashboardLiveTest do
       lv,
       ~p"/apps/#{environment.app_id}?#{[environment_id: environment.id, period: "7d"]}"
     )
+  end
+
+  test "counts the sandbox in the app dashboard", %{conn: conn, environment: environment} do
+    app = Courier.Core.Apps.get_app!(environment.app_id)
+    {sandbox, _token} = sandbox_environment_fixture(%{app: app, name: "local"})
+    {:ok, _} = sandbox |> email_fixture() |> Emails.mark_sent("sandbox-1", :sandbox)
+
+    {:ok, lv, _html} = live(conn, ~p"/apps/#{app}")
+    assert lv |> element("#kpis") |> render() =~ ">2<"
+    assert has_element?(lv, ~s{option[value="#{sandbox.id}"]})
+    assert has_element?(lv, ~s{button[phx-value-key="sandbox"]})
   end
 
   test "hides a series from the legend", %{conn: conn} do

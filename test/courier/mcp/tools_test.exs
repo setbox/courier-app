@@ -45,27 +45,23 @@ defmodule Courier.MCP.ToolsTest do
     assert {:ok, %{"registros" => []}} = call(Tools.SearchAudit, %{}, frame)
   end
 
-  test "sandbox emails and failures only show up when the environment is given", %{
-    frame: frame,
-    email: email
-  } do
-    {sandbox, _token} = sandbox_environment_fixture()
+  test "counts and lists the sandbox like any other provider", %{frame: frame, email: email} do
+    {sandbox, _token} = sandbox_environment_fixture(%{name: "local"})
     kept = email_fixture(sandbox)
     {:ok, _} = Emails.mark_failed(kept, 500, "body", :sandbox)
 
-    assert {:ok, %{"emails" => [%{"id" => id}]}} = call(Tools.ListEmails, %{}, frame)
-    assert id == email.id
+    assert {:ok, %{"totais" => %{"failed" => 2}}} = call(Tools.GetDashboard, %{}, frame)
 
-    assert {:ok, %{"contagem" => %{"failed" => 1}, "falhas" => [_]}} =
-             call(Tools.ListFailures, %{}, frame)
+    assert {:ok, %{"emails" => emails}} = call(Tools.ListEmails, %{}, frame)
+    assert Enum.sort(Enum.map(emails, & &1["id"])) == Enum.sort([email.id, kept.id])
 
-    assert {:ok, %{"emails" => [%{"id" => id}]}} =
-             call(Tools.ListEmails, %{environment_id: sandbox.id}, frame)
-
-    assert id == kept.id
+    assert {:ok, %{"contagem" => %{"failed" => 2}}} = call(Tools.ListFailures, %{}, frame)
 
     assert {:ok, %{"contagem" => %{"failed" => 1}}} =
-             call(Tools.ListFailures, %{environment_id: sandbox.id}, frame)
+             call(Tools.ListFailures, %{provider: "sandbox"}, frame)
+
+    assert {:error, message} = call(Tools.ListFailures, %{provider: "outro"}, frame)
+    assert message =~ "Provider inválido"
   end
 
   test "an action asks for reason and confirmation before changing anything", %{frame: frame} do

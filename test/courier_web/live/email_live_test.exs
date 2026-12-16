@@ -85,21 +85,24 @@ defmodule CourierWeb.EmailLiveTest do
     assert_redirect(lv, ~p"/apps/#{environment.app_id}/emails/#{email}")
   end
 
-  test "shows sandbox emails only in their environment", %{conn: conn, email: email} do
-    {sandbox, _token} = sandbox_environment_fixture()
-    queued = email_fixture(sandbox)
-    sent = email_fixture(sandbox)
-    {:ok, _} = Emails.mark_sent(sent, "sandbox-1", :sandbox)
+  test "lists sandbox emails with the others", %{conn: conn, email: email} do
+    {sandbox, _token} = sandbox_environment_fixture(%{name: "local"})
+    kept = email_fixture(sandbox)
 
     {:ok, lv, _html} = live(conn, ~p"/emails")
     assert has_element?(lv, "#email-#{email.id}")
-    refute has_element?(lv, "#email-#{queued.id}")
-    refute has_element?(lv, "#email-#{sent.id}")
-    refute has_element?(lv, "#filter_form option", sandbox.app.name)
+    assert has_element?(lv, "#email-#{kept.id}")
+    assert has_element?(lv, "#filter_form option", sandbox.app.name)
+  end
 
-    {:ok, lv, _html} = live(conn, emails_path(sandbox))
-    assert has_element?(lv, "#email-#{queued.id}")
-    assert has_element?(lv, "#email-#{sent.id}")
+  test "keeps an app without environments selected in the filter", %{conn: conn} do
+    app = app_fixture()
+
+    {:ok, lv, _html} = live(conn, ~p"/emails?#{[app_id: app.id]}")
+    assert has_element?(lv, "#filter_form option[selected]", app.name)
+
+    lv |> form("#filter_form", filters: %{status: "sent"}) |> render_change()
+    assert_patch(lv, ~p"/emails?#{[app_id: app.id, status: "sent"]}")
   end
 
   test "filters by date and time in Brasília time", %{

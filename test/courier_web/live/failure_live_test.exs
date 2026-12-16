@@ -34,6 +34,13 @@ defmodule CourierWeb.FailureLiveTest do
   defp failures_path(environment, query \\ []),
     do: ~p"/apps/#{environment.app_id}/environments/#{environment.id}/falhas?#{query}"
 
+  test "offers every provider in the filter", %{conn: conn, environment: environment} do
+    {:ok, lv, _html} = live(conn, failures_path(environment))
+
+    for provider <- ~w(postmark brevo sandbox),
+        do: assert(has_element?(lv, ~s{#failure_filters option[value="#{provider}"]}))
+  end
+
   test "lists failed emails and bounced recipients with counts per type", %{
     conn: conn,
     environment: environment

@@ -86,18 +86,6 @@ defmodule Courier.Core.Apps do
     |> then(fn adapters -> Enum.filter(ChannelConfig.providers(), &(&1 in adapters)) end)
   end
 
-  def list_environments_not_using(provider) do
-    Repo.all(
-      from e in Environment,
-        left_join: c in ChannelConfig,
-        on: c.environment_id == e.id and c.channel == :email and c.active,
-        join: a in assoc(e, :app),
-        where: is_nil(c.id) or c.provider != ^provider,
-        order_by: [asc: a.name, asc: e.name],
-        preload: [app: a]
-    )
-  end
-
   def list_environments_using(provider),
     do: Environment |> environments_using(provider) |> Repo.all()
 

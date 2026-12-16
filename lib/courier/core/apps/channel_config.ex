@@ -36,8 +36,6 @@ defmodule Courier.Core.Apps.ChannelConfig do
 
   def providers, do: @providers
 
-  def delivery_providers, do: @providers -- [:sandbox]
-
   def marketing_stream, do: @marketing_stream
 
   def provider_label(:postmark), do: "Postmark"

@@ -100,11 +100,11 @@ defmodule Courier.Core.StatsTest do
     })
 
     series = Stats.series(:days_7)
-    assert series.totals.sent == 7
-    refute Map.has_key?(series.by_provider, :sandbox)
+    assert series.totals.sent == 16
+    assert Enum.sum(series.by_provider[:sandbox]) == 9
   end
 
-  test "series leaves local environments out, whatever the provider" do
+  test "series counts local environments" do
     {local, _token} = configured_environment_fixture(%{name: "local"})
     sent_email(local)
 
@@ -117,9 +117,8 @@ defmodule Courier.Core.StatsTest do
     })
 
     series = Stats.series(:days_7)
-    assert series.totals.sent == 0
-    assert series.by_provider == %{}
-    assert Stats.series(:days_7, %{environment_id: local.id}).totals.sent == 0
+    assert series.totals.sent == 6
+    assert Stats.series(:days_7, %{environment_id: local.id}).totals.sent == 6
   end
 
   test "rebuild stores closed days and replaces them on the next run", %{environment: environment} do

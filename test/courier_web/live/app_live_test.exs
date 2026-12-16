@@ -25,6 +25,8 @@ defmodule CourierWeb.AppLiveTest do
     {:ok, lv, html} = live(conn, ~p"/")
 
     assert html =~ "Nenhuma aplicação cadastrada."
+    refute has_element?(lv, "#kpis")
+    refute has_element?(lv, "#dashboard_filters")
     assert has_element?(lv, "a[href='/apps/new']", "Nova aplicação")
   end
 
