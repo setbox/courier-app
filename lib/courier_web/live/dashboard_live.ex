@@ -90,6 +90,7 @@ defmodule CourierWeb.DashboardLive do
      |> assign(:series, series)
      |> assign(:labels, Enum.map(series.buckets, &label(&1, series.bucket)))
      |> assign(:links, links(series, list_params))
+     |> assign(:pending_path, pending_path(series.buckets, list_params))
      |> assign(:problem_links, links(series, Map.put(list_params, "status", "problem")))}
   end
 
@@ -182,6 +183,17 @@ defmodule CourierWeb.DashboardLive do
     })
   end
 
+  defp pending_path(buckets, params) do
+    query =
+      Map.merge(params, %{
+        "status" => "sent",
+        "from_date" => "#{List.first(buckets)}T00:00",
+        "to_date" => "#{Stats.today()}T23:59"
+      })
+
+    ~p"/emails?#{query}"
+  end
+
   defp with_values(definitions, points) do
     Enum.map(
       definitions,
@@ -202,10 +214,11 @@ defmodule CourierWeb.DashboardLive do
     end
   end
 
-  defp kpis(totals) do
+  defp kpis(totals, pending_path) do
     [
       {"Enviados", :sent, "aceitos pelo provider"},
       {"Entregues", :delivered, nil},
+      {"Sem confirmação", :pending, nil},
       {"Com erro", :failed, nil},
       {"Não encontrado", :not_found, nil},
       {"Devolvidos", :bounced, nil},
@@ -214,6 +227,7 @@ defmodule CourierWeb.DashboardLive do
     |> Enum.map(fn {label, key, note} ->
       %{
         label: label,
+        to: if(key == :pending, do: pending_path),
         value: Format.number(Map.fetch!(totals, key)),
         share: note || "#{Format.percent(Map.fetch!(totals, key), totals.sent)} dos enviados"
       }
@@ -234,7 +248,7 @@ defmodule CourierWeb.DashboardLive do
       |> assign(:volume, with_values(@volume, assigns.series.points))
       |> assign(:problems, with_values(@problems, assigns.series.points))
       |> assign(:providers, provider_series(assigns.series.by_provider))
-      |> assign(:kpis, kpis(assigns.series.totals))
+      |> assign(:kpis, kpis(assigns.series.totals, assigns.pending_path))
 
     ~H"""
     <Layouts.app
@@ -318,10 +332,20 @@ defmodule CourierWeb.DashboardLive do
           </.segmentos>
         </div>
 
-        <div id="kpis" class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
+        <div id="kpis" class="grid gap-4 sm:grid-cols-4 xl:grid-cols-7">
           <.card :for={k <- @kpis} class="flex flex-col gap-1.5 p-4">
             <span class="text-xs font-semibold text-neutral">{k.label}</span>
-            <span class="tabular text-2xl leading-tight font-semibold">{k.value}</span>
+            <span class="tabular text-2xl leading-tight font-semibold">
+              <.link
+                :if={k.to}
+                navigate={k.to}
+                class="hover:underline"
+                aria-label={"#{k.label}: #{k.value}. Ver e-mails"}
+              >
+                {k.value}
+              </.link>
+              <span :if={is_nil(k.to)}>{k.value}</span>
+            </span>
             <span class="tabular text-xs text-neutral">{k.share}</span>
           </.card>
         </div>

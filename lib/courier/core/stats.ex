@@ -9,6 +9,7 @@ defmodule Courier.Core.Stats do
   @rebuild_days 7
   @first_rebuild_days 90
   @metrics DailyStat.metrics()
+  @series_metrics @metrics ++ [:pending]
 
   defmacrop local_day(column) do
     quote do
@@ -81,14 +82,17 @@ defmodule Courier.Core.Stats do
         else: []
 
     rows = Enum.map(Enum.map(stored, &Map.from_struct/1) ++ live, &deliver_sandbox/1)
+    counted = rows ++ (from |> pending_rows(to) |> keep(filters))
     buckets = buckets(from, to, bucket)
 
     %{
       buckets: buckets,
       bucket: bucket,
-      totals: totals(rows),
+      totals: totals(counted),
       points:
-        Enum.map(buckets, fn b -> totals(Enum.filter(rows, &(bucket_of(&1.day, bucket) == b))) end),
+        Enum.map(buckets, fn b ->
+          totals(Enum.filter(counted, &(bucket_of(&1.day, bucket) == b)))
+        end),
       by_provider: by_provider(rows, buckets, bucket)
     }
   end
@@ -117,7 +121,8 @@ defmodule Courier.Core.Stats do
   defp bucket_of(day, :day), do: day
   defp bucket_of(day, :month), do: Date.beginning_of_month(day)
 
-  defp totals(rows), do: Map.new(@metrics, fn m -> {m, Enum.sum_by(rows, &Map.get(&1, m, 0))} end)
+  defp totals(rows),
+    do: Map.new(@series_metrics, fn m -> {m, Enum.sum_by(rows, &Map.get(&1, m, 0))} end)
 
   defp by_provider(rows, buckets, bucket) do
     rows
@@ -170,6 +175,26 @@ defmodule Courier.Core.Stats do
           {{local_day(field(e, ^field)), e.environment_id, e.provider, e.category}, count(e.id)}
     )
     |> Enum.map(fn {key, count} -> {key, metric, count} end)
+  end
+
+  defp pending_rows(from, to) do
+    {start_at, end_at} = utc_range(from, to)
+
+    Repo.all(
+      from r in Recipient,
+        join: e in assoc(r, :email),
+        where:
+          r.status == :pending and e.status == :sent and e.sent_at >= ^start_at and
+            e.sent_at < ^end_at and not is_nil(e.provider) and e.provider != :sandbox,
+        group_by: [local_day(e.sent_at), e.environment_id, e.provider, e.category],
+        select: %{
+          day: local_day(e.sent_at),
+          environment_id: e.environment_id,
+          provider: e.provider,
+          category: e.category,
+          pending: count(r.id)
+        }
+    )
   end
 
   defp recipient_counts(start_at, end_at) do

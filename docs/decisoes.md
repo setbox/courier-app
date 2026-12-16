@@ -31,8 +31,8 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
   recusa credencial na URL ("Enter valid notify url") e só aceita `auth` do tipo `bearer` (Basic
   só pela tela do Brevo), então o Courier cadastra a senha do ambiente como token Bearer e aceita,
   na entrada, Bearer ou o mesmo Basic Auth do Postmark (corrigido em 2026-11-20). O `messageId` vem com `<>` e os eventos às vezes sem:
-  o Courier guarda sem os sinais. `soft_bounce` e `deferred` são ignorados (o Brevo tenta de novo);
-  `hard_bounce`, `blocked` e `invalid_email` viram bounce. Respostas `400` a `403` falham na hora;
+  o Courier guarda sem os sinais. `deferred` é ignorado (o Brevo tenta de novo);
+  `hard_bounce`, `soft_bounce` (desde 2026-12-16), `blocked` e `invalid_email` viram bounce. Respostas `400` a `403` falham na hora;
   o resto é transitório.
 - **Vários providers por ambiente, um em uso** (2026-12-09). Cada ambiente guarda uma configuração por
   provider (`channel_configs`, única por ambiente, canal e provider), com credencial, remetente e
@@ -174,6 +174,16 @@ Sabatina de 2026-11-10, que fechou o desenho da primeira entrega do envio de e-m
 - **A etiqueta do e-mail mostra a situação da entrega** (2026-12-16), não só o aceite: `Emails.situation/1`
   dá Entregue, Não encontrado, Devolvido ou Marcado como spam. "Enviado" é o aceito pelo provider ainda
   sem confirmação de entrega. `emails.status` e a API não mudam.
+- **Sem confirmação** (2026-12-16): total do Painel com os destinatários ainda em `pending` de e-mail aceito
+  pelo provider, no dia do envio, fora o Sandbox. Explica a diferença entre enviados e entregues e abre
+  `/emails` com o status "Enviado". É calculado na leitura, não gravado em `email_daily_stats`, porque a
+  confirmação pode chegar dias depois; por isso só alcança os 90 dias da retenção.
+- **`soft_bounce` do Brevo é devolução** (2026-12-16): o Brevo tenta de novo por 36 horas enquanto o e-mail está
+  `deferred` e só manda `soft_bounce` quando desiste. Por isso `soft_bounce` vira "devolvido", com o motivo, e
+  `deferred` segue ignorado: só entra o resultado final.
+- **Recadastro de webhook do Brevo por comando** (2026-12-16): `bin/register_brevo_webhooks` atualiza todos os
+  ambientes quando a lista de eventos muda. O botão "Cadastrar de novo" virou "Tentar de novo" e só aparece
+  quando o webhook não está cadastrado ou o cadastro falhou, para qualquer provider.
 - **Filtro do Painel** (2026-12-09): em duas etapas (aplicação, depois ambiente) e categorias em caixas
   de marcar; as duas marcadas, ou nenhuma, valem como todas.
 - **Falhas** é uma aba do ambiente (`/apps/:app_id/environments/:id/falhas`): e-mails recusados pelo provider e destinatários devolvidos ou

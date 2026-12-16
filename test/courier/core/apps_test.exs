@@ -268,11 +268,52 @@ defmodule Courier.Core.AppsTest do
       assert {"api-key", "xkeysib-9876"} in opts[:headers]
       assert opts[:json]["type"] == "transactional"
       assert "delivered" in opts[:json]["events"]
+      assert "softBounce" in opts[:json]["events"]
+      refute "deferred" in opts[:json]["events"]
 
       assert opts[:json]["url"] == "https://courier.test/webhooks/brevo/#{environment.id}"
       assert opts[:json]["auth"] == %{"type" => "bearer", "token" => config.inbound_password}
 
       refute_received {:postmark_request, _}
+    end
+
+    test "registers again the webhooks of every environment of the provider" do
+      {first, _token} = brevo_environment_fixture()
+      {second, _token} = brevo_environment_fixture()
+      {deleted, _token} = brevo_environment_fixture()
+      {_postmark, _token} = configured_environment_fixture()
+      email_fixture(deleted)
+      {:ok, :soft_deleted} = Apps.delete_environment(deleted)
+
+      first
+      |> Apps.email_config()
+      |> Ecto.Changeset.change(brevo_webhook_id: 78)
+      |> Repo.update!()
+
+      BrevoStub.respond_with(fn opts ->
+        if opts[:url] == "https://brevo.test/webhooks/78",
+          do: {:ok, %{status: 401, body: %{"message" => "Key not found"}}},
+          else: {:ok, %{status: 204, body: ""}}
+      end)
+
+      configs = Apps.register_webhooks(:brevo, &"https://courier.test/webhooks/brevo/#{&1.id}")
+
+      assert Enum.sort(Enum.map(configs, & &1.environment_id)) ==
+               Enum.sort([first.id, second.id])
+
+      assert Apps.email_config(first).brevo_webhook_error == "Brevo: Key not found"
+      assert is_nil(Apps.email_config(second).brevo_webhook_error)
+      second_url = "https://courier.test/webhooks/brevo/#{second.id}"
+
+      assert_received {:brevo_request,
+                       [
+                         method: :put,
+                         url: _,
+                         headers: _,
+                         json: %{"url" => ^second_url},
+                         receive_timeout: _,
+                         retry: _
+                       ]}
     end
 
     test "updates the existing Brevo webhook and creates it again when gone" do

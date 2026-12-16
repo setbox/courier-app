@@ -110,7 +110,33 @@ defmodule Courier.Core.StatsTest do
     {:ok, _} = sandbox |> email_fixture() |> Emails.mark_sent("sandbox-1", :sandbox)
     {:ok, _} = sandbox |> email_fixture() |> Emails.mark_failed(500, "body", :sandbox)
 
-    assert %{sent: 1, delivered: 1, failed: 1} = Stats.series(:days_7).totals
+    assert %{sent: 1, delivered: 1, failed: 1, pending: 0} = Stats.series(:days_7).totals
+  end
+
+  test "series counts as pending what has no confirmation, on the day it was sent", %{
+    environment: environment
+  } do
+    waiting = sent_email(environment)
+    delivered = sent_email(environment)
+    email_fixture(environment)
+
+    waiting
+    |> Ecto.Changeset.change(sent_at: DateTime.add(waiting.sent_at, -2, :day))
+    |> Repo.update!()
+
+    {:ok, _} =
+      Emails.apply_postmark_event(environment, %{
+        "RecordType" => "Delivery",
+        "MessageID" => delivered.provider_message_id,
+        "Recipient" => "ana@exemplo.com.br"
+      })
+
+    series = Stats.series(:days_7)
+    assert series.totals.pending == 1
+    assert Enum.at(series.points, -3).pending == 1
+    assert List.last(series.points).pending == 0
+    assert Stats.series(:days_7, %{category: :marketing}).totals.pending == 0
+    assert Stats.series(:days_7, %{environment_ids: []}).totals.pending == 0
   end
 
   test "series counts local environments" do

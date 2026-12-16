@@ -590,8 +590,9 @@ defmodule Courier.Core.Emails do
 
   defp brevo_event_type("delivered"), do: {:ok, :delivery}
 
-  defp brevo_event_type(type) when type in ["hard_bounce", "blocked", "invalid_email"],
-    do: {:ok, :bounce}
+  defp brevo_event_type(type)
+       when type in ["hard_bounce", "soft_bounce", "blocked", "invalid_email"],
+       do: {:ok, :bounce}
 
   defp brevo_event_type("spam"), do: {:ok, :spam_complaint}
   defp brevo_event_type("opened"), do: {:ok, :open}

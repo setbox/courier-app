@@ -87,6 +87,10 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
       else: put_flash(socket, :info, "Webhook cadastrado no #{label}.")
   end
 
+  defp webhook_registered?(config),
+    do:
+      is_nil(ChannelConfig.webhook_error(config)) and not is_nil(ChannelConfig.webhook_id(config))
+
   defp provider(value),
     do: Enum.find(ChannelConfig.providers(), &(Atom.to_string(&1) == value))
 
@@ -214,12 +218,18 @@ defmodule CourierWeb.EnvironmentLive.EmailConfig do
 
         <div class="flex flex-wrap items-center gap-4">
           <.pilula
-            :if={is_nil(ChannelConfig.webhook_error(@config)) && ChannelConfig.webhook_id(@config)}
+            :if={webhook_registered?(@config)}
             estado={:ok}
           >
             Cadastrado no {ChannelConfig.provider_label(@provider)}
           </.pilula>
-          <.button id="register-inbound" phx-click="register_inbound">Cadastrar de novo</.button>
+          <.button
+            :if={not webhook_registered?(@config)}
+            id="register-inbound"
+            phx-click="register_inbound"
+          >
+            Tentar de novo
+          </.button>
         </div>
 
         <details id="inbound-manual" class="text-sm">

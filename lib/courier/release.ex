@@ -1,6 +1,9 @@
 defmodule Courier.Release do
   @app :courier
 
+  alias Courier.Core.Apps
+  alias Courier.Core.Apps.ChannelConfig
+
   def migrate do
     load_app()
 
@@ -19,6 +22,22 @@ defmodule Courier.Release do
           Code.eval_file(Application.app_dir(@app, "priv/repo/seeds.exs"))
         end)
     end
+  end
+
+  def register_brevo_webhooks do
+    configs =
+      Apps.register_webhooks(
+        :brevo,
+        &"#{CourierWeb.Endpoint.url()}/webhooks/brevo/#{&1.id}"
+      )
+
+    Enum.each(configs, fn %{environment: environment} = config ->
+      result = ChannelConfig.webhook_error(config) || "ok"
+      IO.puts("#{environment.app.name} / #{environment.name}: #{result}")
+    end)
+
+    failed = Enum.count(configs, &ChannelConfig.webhook_error/1)
+    IO.puts("#{length(configs) - failed} atualizados, #{failed} com erro")
   end
 
   def rollback(repo, version) do

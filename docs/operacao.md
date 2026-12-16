@@ -34,7 +34,8 @@ Cada ambiente usa o Server Token do seu próprio server no Postmark. Ao salvar a
 cadastra (ou atualiza) dois webhooks no server, um no stream transacional e outro no `broadcast` (de
 marketing), com todos os eventos, apontando para
 `/webhooks/postmark/<environment_id>` com Basic Auth `courier:<senha do ambiente>`. Se o cadastro
-falhar, o erro aparece na tela e a configuração continua salva; dá para cadastrar de novo ou à mão.
+falhar, o erro aparece na tela e a configuração continua salva; dá para usar "Tentar de novo" (só aparece
+sem cadastro válido) ou cadastrar à mão.
 
 Em dev o Postmark não alcança `localhost`, então os eventos de entrega não chegam; o envio funciona.
 
@@ -42,11 +43,21 @@ Em dev o Postmark não alcança `localhost`, então os eventos de entrega não c
 
 Na tela do e-mail do ambiente, escolha "Brevo" e informe a API Key (SMTP & API → API Keys). O
 remetente precisa estar verificado no Brevo. Ao salvar, o Courier cadastra um webhook transacional
-(`POST /v3/webhooks`) com os eventos `delivered`, `hardBounce`, `blocked`, `invalid`, `spam`,
+(`POST /v3/webhooks`) com os eventos `delivered`, `hardBounce`, `softBounce`, `blocked`, `invalid`, `spam`,
 `opened`, `click` e `unsubscribed`, apontando para `https://<host>/webhooks/brevo/<ambiente>` com a senha do ambiente como token
 Bearer: a API do Brevo recusa credencial na URL e só aceita `auth` Bearer. Cadastrado à mão pela
 tela do Brevo, use Basic Auth com o usuário `courier` e a mesma senha. Rastreio de abertura e clique é ligado na
 conta do Brevo, não por e-mail. O Brevo limita a 40 webhooks por conta.
+
+A lista de eventos fica no Brevo. Quando ela mudar no código (`@events` em `Courier.Connectors.Brevo`), rode
+uma vez depois do deploy, com o app no ar:
+
+```sh
+docker exec courier-app bin/register_brevo_webhooks
+```
+
+O comando atualiza o webhook de todos os ambientes com Brevo, com a credencial já guardada, e lista o
+resultado de cada um. Necessário no deploy que incluiu `softBounce` (2026-12-16).
 
 ## Trocar de provider
 

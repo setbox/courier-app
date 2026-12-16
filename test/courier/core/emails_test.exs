@@ -310,9 +310,25 @@ defmodule Courier.Core.EmailsTest do
       assert recipient.status == :pending
     end
 
+    test "soft bounce marks the recipient as bounced with the reason", %{
+      environment: environment
+    } do
+      {:ok, event} =
+        Emails.apply_brevo_event(
+          environment,
+          brevo_event(%{"event" => "soft_bounce", "reason" => "mailbox full"})
+        )
+
+      assert event.type == :bounce
+      recipient = Repo.get!(Emails.Recipient, event.recipient_id)
+      assert recipient.status == :bounced
+      assert recipient.bounce_kind == :other
+      assert recipient.detail == "soft_bounce: mailbox full"
+    end
+
     test "ignores transient events and unknown messages", %{environment: environment} do
       assert {:ok, :ignored} =
-               Emails.apply_brevo_event(environment, brevo_event(%{"event" => "soft_bounce"}))
+               Emails.apply_brevo_event(environment, brevo_event(%{"event" => "deferred"}))
 
       assert {:ok, :unknown_message} =
                Emails.apply_brevo_event(environment, brevo_event(%{"message-id" => "<other@x>"}))

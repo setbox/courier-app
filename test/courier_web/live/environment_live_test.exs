@@ -79,8 +79,25 @@ defmodule CourierWeb.EnvironmentLiveTest do
     assert html =~ "••••9876"
     refute html =~ "tok-9876"
 
-    assert lv |> element("#register-inbound") |> render_click() =~
-             "Webhook cadastrado no Postmark."
+    refute has_element?(lv, "#register-inbound")
+  end
+
+  test "offers to register the webhook again only when it failed", %{conn: conn} do
+    {environment, _token} = brevo_environment_fixture()
+
+    environment
+    |> Apps.email_config()
+    |> Ecto.Changeset.change(brevo_webhook_error: "Brevo: fora do ar")
+    |> Courier.Repo.update!()
+
+    {:ok, lv, _html} = live(conn, env_path(environment, "/email?provider=brevo"))
+    assert has_element?(lv, "#inbound-error", "Brevo: fora do ar")
+
+    assert lv |> element("#register-inbound", "Tentar de novo") |> render_click() =~
+             "Webhook cadastrado no Brevo."
+
+    refute has_element?(lv, "#register-inbound")
+    refute has_element?(lv, "#inbound-error")
   end
 
   test "saves a sandbox config without a token", %{conn: conn, environment: environment} do

@@ -2,6 +2,7 @@ defmodule Courier.Connectors.Brevo do
   @events [
     "delivered",
     "hardBounce",
+    "softBounce",
     "blocked",
     "invalid",
     "spam",

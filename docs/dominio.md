@@ -34,7 +34,7 @@ Aplicação não é chamada de `Application` no código para não confundir com 
 mudam o status: ficam em `opened_at` e `clicked_at` (primeira vez) e em eventos. No sandbox
 não há eventos de entrega, então o destinatário fica em `pending`. Uma devolução guarda `bounce_kind`: `not_found` (endereço inexistente) ou `other`.
 
-**Evento** (`email_events.type`): `queued`, `sent`, `failed`, `delivery`, `bounce`,
+**Evento** (`email_events.type`): `queued`, `sent`, `failed`, `delivery`, `not_found`, `bounce`,
 `spam_complaint`, `open`, `click`, `subscription_change`.
 
 **Entrega de webhook** (`webhook_deliveries.status`): `pending` → `delivered` ou `failed`.
@@ -68,8 +68,8 @@ não há eventos de entrega, então o destinatário fica em `pending`. Uma devol
      `failed`.
 3. **Eventos do Postmark** (`POST /webhooks/postmark/:environment_id`, Basic Auth do ambiente) e
    **do Brevo** (`POST /webhooks/brevo/:environment_id`, mesma senha, como Bearer ou Basic, aplicados por
-   `Courier.Core.Emails.apply_brevo_event/2`: `delivered` → entrega; `hard_bounce`, `blocked`,
-   `invalid_email` → bounce; `spam`; `opened`; `click`; `unsubscribed`; o resto é ignorado). O
+   `Courier.Core.Emails.apply_brevo_event/2`: `delivered` → entrega; `hard_bounce`, `soft_bounce`,
+   `blocked`, `invalid_email` → bounce; `spam`; `opened`; `click`; `unsubscribed`; o resto é ignorado). O
    sandbox não gera eventos.
    `Courier.Core.Emails.apply_postmark_event/2` acha o e-mail pelo `MessageID` dentro do ambiente,
    atualiza o destinatário e grava o evento. Mensagem desconhecida ou tipo não tratado responde `200`

@@ -364,6 +364,18 @@ defmodule Courier.Core.Apps do
 
   def register_webhook(%ChannelConfig{} = config, _inbound_url), do: config
 
+  def register_webhooks(provider, inbound_url) when is_function(inbound_url, 1) do
+    from(c in ChannelConfig,
+      join: e in assoc(c, :environment),
+      join: a in assoc(e, :app),
+      where: c.channel == :email and c.provider == ^provider and is_nil(e.deleted_at),
+      order_by: [asc: a.name, asc: e.name],
+      preload: [environment: {e, app: a}]
+    )
+    |> Repo.all()
+    |> Enum.map(&register_webhook(&1, inbound_url.(&1.environment)))
+  end
+
   def inbound_username, do: "courier"
 
   def register_postmark_webhook(%ChannelConfig{} = config, inbound_url) do

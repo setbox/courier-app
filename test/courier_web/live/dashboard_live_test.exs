@@ -205,6 +205,31 @@ defmodule CourierWeb.DashboardLiveTest do
     assert has_element?(lv, ~s{button[phx-value-key="sandbox"]})
   end
 
+  test "opens the emails without confirmation from the total", %{
+    conn: conn,
+    environment: environment
+  } do
+    delivered = environment |> email_fixture() |> Courier.Repo.preload(:recipients)
+    {:ok, _} = Emails.mark_sent(delivered, "pm-ok", :postmark)
+
+    {:ok, _} =
+      Emails.apply_postmark_event(environment, %{
+        "RecordType" => "Delivery",
+        "MessageID" => "pm-ok",
+        "Recipient" => "ana@exemplo.com.br"
+      })
+
+    {:ok, lv, _html} = live(conn, ~p"/")
+    assert has_element?(lv, "#kpis", "Sem confirmação")
+
+    {:ok, lv, _html} =
+      lv |> element("#kpis a") |> render_click() |> follow_redirect(conn)
+
+    assert has_element?(lv, "#filter_form option[value='sent'][selected]")
+    refute has_element?(lv, "#email-#{delivered.id}")
+    assert lv |> element("#emails") |> render() |> String.split(~s(id="email-)) |> length() == 2
+  end
+
   test "hides a series from the legend", %{conn: conn} do
     {:ok, lv, _html} = live(conn, ~p"/")
 
