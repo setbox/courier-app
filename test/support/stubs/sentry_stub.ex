@@ -7,7 +7,7 @@ defmodule Courier.SentryStub do
 
   def before_send(event) do
     sent = SentryFilter.before_send(event)
-    Process.put(@events, [sent | Process.get(@events, [])])
+    if sent, do: Process.put(@events, [sent | Process.get(@events, [])])
     sent
   end
 end

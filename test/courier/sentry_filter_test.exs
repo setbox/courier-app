@@ -48,4 +48,11 @@ defmodule Courier.SentryFilterTest do
     refute SentryFilter.report_job?(nil, %{attempt: 1, max_attempts: 3})
     assert SentryFilter.report_job?(nil, %{attempt: 3, max_attempts: 3})
   end
+
+  test "a page that does not exist is not a failure, but the same error in a job is" do
+    event = Sentry.Event.create_event(exception: %Ecto.NoResultsError{message: "nada"})
+
+    assert SentryFilter.before_send(event) == nil
+    assert SentryFilter.before_send(%{event | tags: %{oban_worker: "X"}})
+  end
 end

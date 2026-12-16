@@ -16,6 +16,17 @@ defmodule Courier.SentryFilter do
   def report_job?(_worker, job), do: job.attempt >= job.max_attempts
 
   def before_send(event) do
+    if not_a_failure?(event), do: nil, else: clean(event)
+  end
+
+  defp not_a_failure?(%{tags: %{oban_worker: _worker}}), do: false
+
+  defp not_a_failure?(%{original_exception: exception}) when is_exception(exception),
+    do: Plug.Exception.status(exception) in 400..499
+
+  defp not_a_failure?(_event), do: false
+
+  defp clean(event) do
     %{
       event
       | request: %Request{},
