@@ -378,8 +378,17 @@ defmodule Courier.Core.Emails do
       failed = period_condition(:failed_at, from, to)
       dynamic([e], (e.status == :failed and ^failed) or e.id in subquery(recipients))
     else
-      dynamic([e], e.id in subquery(recipients))
+      dynamic([e], e.id in subquery(recipients) and e.id not in subquery(outranked(types)))
     end
+  end
+
+  defp outranked([type | _]) do
+    kinds = @failure_types |> List.delete(:failed) |> Enum.take_while(&(&1 != type))
+
+    from r in Recipient,
+      where: r.status in [:bounced, :spam_complaint],
+      where: ^kinds_condition(kinds),
+      select: r.email_id
   end
 
   defp period_condition(column, from, to) do

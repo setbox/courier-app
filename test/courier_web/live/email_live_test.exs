@@ -165,6 +165,42 @@ defmodule CourierWeb.EmailLiveTest do
     end
   end
 
+  test "filters an email with mixed problems by the situation it shows", %{
+    conn: conn,
+    environment: environment
+  } do
+    email =
+      environment
+      |> email_fixture(%{"to" => ["ana@exemplo.com.br", "bia@exemplo.com.br"]})
+      |> Courier.Repo.preload(:recipients)
+
+    {:ok, email} = Emails.mark_sent(email, "pm-mixed", :postmark)
+
+    for {address, type} <- [
+          {"ana@exemplo.com.br", "HardBounce"},
+          {"bia@exemplo.com.br", "Blocked"}
+        ] do
+      {:ok, _} =
+        Emails.apply_postmark_event(environment, %{
+          "RecordType" => "Bounce",
+          "Type" => type,
+          "MessageID" => "pm-mixed",
+          "Email" => address
+        })
+    end
+
+    for {status, shown?} <- [
+          {"problem", true},
+          {"not_found", true},
+          {"bounced", false},
+          {"sent", false}
+        ] do
+      {:ok, lv, _html} = live(conn, ~p"/emails?#{[status: status]}")
+      assert has_element?(lv, "#email-#{email.id}", "Não encontrado") == shown?
+      assert has_element?(lv, "#email-#{email.id}") == shown?
+    end
+  end
+
   test "hides the local environment when asked", %{conn: conn, email: email} do
     {local, _token} = configured_environment_fixture(%{name: "local"})
     local_email = email_fixture(local)
